@@ -34,6 +34,10 @@ public sealed class SettingsDialogViewModel : ObservableBase
             settings.Sdvx ?? new SdvxSettings { TimestampFormat = AppSettings.DefaultTimestampFormat },
             dialog);
 
+        Taiko = new TaikoSettingsViewModel(
+            settings.Taiko ?? new TaikoSettings { TimestampFormat = AppSettings.DefaultTaikoTimestampFormat },
+            dialog);
+
         ConfirmCommand = new RelayCommand(Confirm);
         CancelCommand = new RelayCommand(Cancel);
     }
@@ -43,6 +47,7 @@ public sealed class SettingsDialogViewModel : ObservableBase
     public InfinitasSettingsViewModel Infinitas { get; }
     public PopnSettingsViewModel Popn { get; }
     public SdvxSettingsViewModel Sdvx { get; }
+    public TaikoSettingsViewModel Taiko { get; }
 
     public AppSettings? Result { get; private set; }
     public bool? DialogResult { get; private set; }
@@ -62,6 +67,7 @@ public sealed class SettingsDialogViewModel : ObservableBase
             Infinitas = Infinitas.ToModel(),
             Popn = Popn.ToModel(),
             Sdvx = Sdvx.ToModel(),
+            Taiko = Taiko.ToModel(),
         };
         DialogResult = true;
         RequestClose?.Invoke();

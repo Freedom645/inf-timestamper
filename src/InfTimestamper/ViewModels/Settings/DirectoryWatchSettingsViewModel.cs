@@ -4,7 +4,7 @@ using InfTimestamper.Services;
 namespace InfTimestamper.ViewModels.Settings;
 
 /// <summary>
-/// 外部ツールのフォルダを指定するゲーム（INFINITAS / pop'n music の出力ディレクトリ、
+/// 外部ツールのフォルダを指定するゲーム（INFINITAS / pop'n music / 太鼓の達人の出力ディレクトリ、
 /// SOUND VOLTEX の SDVX Helper フォルダ）のタブ用 ViewModel。
 /// 「参照... でフォルダを選ぶ」という UI がそのまま共通なのでここに寄せている。
 /// </summary>

@@ -7,6 +7,7 @@ using InfTimestamper.Core.Popn;
 using InfTimestamper.Core.Reflux;
 using InfTimestamper.Core.Settings;
 using InfTimestamper.Core.States;
+using InfTimestamper.Core.Taiko;
 using InfTimestamper.Core.Tests.Obs;
 using InfTimestamper.Core.Tests.TestHelpers;
 using InfTimestamper.Core.Threading;
@@ -25,6 +26,7 @@ public class MainWindowGameSelectionTests
         AppStateMachine State,
         RefluxPlayWatcher Reflux,
         PopnPlayWatcher Popn,
+        TaikoPlayWatcher Taiko,
         RecordingCoordinator Coordinator,
         string SettingsPath);
 
@@ -33,6 +35,7 @@ public class MainWindowGameSelectionTests
         var state = new AppStateMachine();
         var reflux = new RefluxPlayWatcher(NullLogger<RefluxPlayWatcher>.Instance, TimeSpan.Zero);
         var popn = new PopnPlayWatcher(NullLogger<PopnPlayWatcher>.Instance);
+        var taiko = new TaikoPlayWatcher(NullLogger<TaikoPlayWatcher>.Instance);
         var conn = new FakeObsConnection();
 
         var coordinator = new RecordingCoordinator(
@@ -41,6 +44,7 @@ public class MainWindowGameSelectionTests
             {
                 [PlaySourceId.Reflux] = reflux,
                 [PlaySourceId.PopnTracker] = popn,
+                [PlaySourceId.TaikoTracker] = taiko,
             },
             ImmediateUiDispatcher.Instance,
             streamConnectionFactory: () => conn,
@@ -58,7 +62,7 @@ public class MainWindowGameSelectionTests
             settingsPath);
         vm.BindCoordinator(coordinator);
 
-        return new Fixture(vm, state, reflux, popn, coordinator, settingsPath);
+        return new Fixture(vm, state, reflux, popn, taiko, coordinator, settingsPath);
     }
 
     private static AppSettings SettingsWithBothGames()
@@ -68,6 +72,7 @@ public class MainWindowGameSelectionTests
         settings.Infinitas.RefluxDirectory = @"C:\reflux";
         settings.Popn.TimestampFormat = "$timestamp $title ($rank, $medal)";
         settings.Popn.TrackerDirectory = @"C:\popn";
+        settings.Taiko.TrackerDirectory = @"C:\taiko-tracker\out";
         return settings;
     }
 
@@ -210,6 +215,50 @@ public class MainWindowGameSelectionTests
     }
 
     [Fact]
+    public void ChangingGameToTaiko_UsesTaikoTrackerAndTaikoDefaultFormat()
+    {
+        using var dir = new TempDirectory();
+        var f = Build(dir, SettingsWithBothGames());
+
+        f.Vm.SelectedGame = GameId.Taiko;
+
+        Assert.Equal(AppSettings.DefaultTaikoTimestampFormat, f.Vm.Format);
+        Assert.Equal(PlaySourceId.TaikoTracker, f.Coordinator.Options.PlaySource);
+        Assert.Equal(@"C:\taiko-tracker\out", f.Coordinator.Options.WatchTarget.Directory);
+    }
+
+    [Fact]
+    public void TaikoWatcher_ResultBeforePlayEnded_BuildsTimestampEntry()
+    {
+        using var dir = new TempDirectory();
+        var f = Build(dir, SettingsWithBothGames());
+        f.Vm.SelectedGame = GameId.Taiko;
+
+        using var harness = new TaikoTestHarness(f.Taiko);
+        harness.EnterPlay();
+
+        Assert.Equal(1, f.Vm.TimestampCount);
+
+        // 太鼓トラッカーは「プレイ終了」より先に result.json を書く
+        harness.WriteResult(new TaikoResultJson
+        {
+            Time = DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+            Music = new TaikoMusicJson { Title = "激運！七福ハッピークルー", Star = 7 },
+            Course = 2,
+            Play = new TaikoPlayJson { Score = 676500, Bad = 63, Crown = 2 },
+        });
+        harness.LeavePlay();
+
+        Assert.Equal(1, f.Vm.TimestampCount);
+        var entry = f.Vm.Timestamps[0].Entry;
+        Assert.True(entry.TryGetFieldAsString("crown", out var crown));
+        Assert.Equal("クリア", crown);
+
+        // 太鼓の既定フォーマットで展開される
+        Assert.Contains("激運！七福ハッピークルー [むずかしい ★7] (676500, クリア)", f.Vm.Timestamps[0].DisplayText);
+    }
+
+    [Fact]
     public void LoadingRecord_AdoptsTheFilesGame()
     {
         using var dir = new TempDirectory();
@@ -240,6 +289,7 @@ public class MainWindowGameSelectionTests
         var state = new AppStateMachine();
         var reflux = new RefluxPlayWatcher(NullLogger<RefluxPlayWatcher>.Instance, TimeSpan.Zero);
         var popn = new PopnPlayWatcher(NullLogger<PopnPlayWatcher>.Instance);
+        var taiko = new TaikoPlayWatcher(NullLogger<TaikoPlayWatcher>.Instance);
         var conn = new FakeObsConnection();
 
         var coordinator = new RecordingCoordinator(
@@ -248,6 +298,7 @@ public class MainWindowGameSelectionTests
             {
                 [PlaySourceId.Reflux] = reflux,
                 [PlaySourceId.PopnTracker] = popn,
+                [PlaySourceId.TaikoTracker] = taiko,
             },
             ImmediateUiDispatcher.Instance,
             streamConnectionFactory: () => conn,
@@ -265,6 +316,6 @@ public class MainWindowGameSelectionTests
             settingsPath);
         vm.BindCoordinator(coordinator);
 
-        return new Fixture(vm, state, reflux, popn, coordinator, settingsPath);
+        return new Fixture(vm, state, reflux, popn, taiko, coordinator, settingsPath);
     }
 }

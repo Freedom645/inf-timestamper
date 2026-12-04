@@ -321,7 +321,7 @@ public sealed class RecordingCoordinatorOptions
     public PlaySourceId PlaySource { get; set; } = PlaySourceId.Reflux;
 
     /// <summary>
-    /// ゲーム検知の監視対象。Reflux と popn-lively-tracker は出力ディレクトリ、
+    /// ゲーム検知の監視対象。Reflux / popn-lively-tracker / 太鼓トラッカーは出力ディレクトリ、
     /// 打鍵カウンタは <c>ws://host:port</c> の接続先、SDVX Helper は接続先 + 任意でフォルダ。
     /// </summary>
     public WatchTarget WatchTarget { get; set; } = WatchTarget.Empty;

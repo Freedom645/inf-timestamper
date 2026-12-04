@@ -20,6 +20,7 @@ public partial class SettingsDialog : Window
         _ = new IdentifierSuggestion(InfinitasFormatTextBox, viewModel.Infinitas.AvailableIdentifiers);
         _ = new IdentifierSuggestion(PopnFormatTextBox, viewModel.Popn.AvailableIdentifiers);
         _ = new IdentifierSuggestion(SdvxFormatTextBox, viewModel.Sdvx.AvailableIdentifiers);
+        _ = new IdentifierSuggestion(TaikoFormatTextBox, viewModel.Taiko.AvailableIdentifiers);
 
         // PasswordBox は SecureString のため Binding 非対応。VM から流し込み、
         // 確定前に VM に戻す
@@ -53,6 +54,12 @@ public partial class SettingsDialog : Window
     {
         if (DataContext is not SettingsDialogViewModel vm) return;
         InsertIdentifier(vm.Sdvx, SdvxFormatTextBox);
+    }
+
+    private void OnAddTaikoIdentifierClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SettingsDialogViewModel vm) return;
+        InsertIdentifier(vm.Taiko, TaikoFormatTextBox);
     }
 
     private static void InsertIdentifier(GameFormatSettingsViewModel vm, TextBox formatTextBox)

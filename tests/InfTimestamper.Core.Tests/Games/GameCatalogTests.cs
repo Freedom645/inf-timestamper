@@ -72,6 +72,45 @@ public class GameCatalogTests
     }
 
     [Fact]
+    public void TaikoIdentifiers_MatchTheHybridDecision()
+    {
+        var keys = GameCatalog.Identifiers(GameId.Taiko);
+
+        // 共通で流用するもの
+        Assert.Contains(FieldKeys.Timestamp, keys);
+        Assert.Contains(FieldKeys.Title, keys);
+        Assert.Contains(FieldKeys.Level, keys);
+        Assert.Contains(FieldKeys.DiffLong, keys);
+        Assert.Contains(FieldKeys.DiffShort, keys);
+
+        // 複数ゲームで流用する成績系（不可は pop'n の BAD と同じ意味なので $bad を流用）
+        Assert.Contains(FieldKeys.Score, keys);
+        Assert.Contains(FieldKeys.Bad, keys);
+
+        // 太鼓固有に新設したもの
+        Assert.Contains(FieldKeys.Crown, keys);
+
+        // 他ゲーム固有の識別子は含まない
+        Assert.DoesNotContain(FieldKeys.DjLevel, keys);
+        Assert.DoesNotContain(FieldKeys.Lamp, keys);
+        Assert.DoesNotContain(FieldKeys.MissCount, keys);
+        Assert.DoesNotContain(FieldKeys.ExScore, keys);
+        Assert.DoesNotContain(FieldKeys.Rank, keys);
+        Assert.DoesNotContain(FieldKeys.Medal, keys);
+        Assert.DoesNotContain(FieldKeys.Grade, keys);
+        Assert.DoesNotContain(FieldKeys.ClearLamp, keys);
+        Assert.DoesNotContain(FieldKeys.ScoreShort, keys);
+    }
+
+    [Fact]
+    public void CrownIdentifier_IsOnlyForTaiko()
+    {
+        Assert.DoesNotContain(FieldKeys.Crown, GameCatalog.Identifiers(GameId.Infinitas));
+        Assert.DoesNotContain(FieldKeys.Crown, GameCatalog.Identifiers(GameId.Popn));
+        Assert.DoesNotContain(FieldKeys.Crown, GameCatalog.Identifiers(GameId.Sdvx));
+    }
+
+    [Fact]
     public void InfinitasIdentifiers_DoNotIncludePopnOnlyKeys()
     {
         var keys = GameCatalog.Identifiers(GameId.Infinitas);
@@ -86,6 +125,7 @@ public class GameCatalogTests
     [InlineData(GameId.Infinitas)]
     [InlineData(GameId.Popn)]
     [InlineData(GameId.Sdvx)]
+    [InlineData(GameId.Taiko)]
     public void PreviewFields_CoverEveryIdentifier(GameId game)
     {
         var preview = GameCatalog.PreviewFields(game);
@@ -97,6 +137,7 @@ public class GameCatalogTests
     [InlineData(GameId.Infinitas)]
     [InlineData(GameId.Popn)]
     [InlineData(GameId.Sdvx)]
+    [InlineData(GameId.Taiko)]
     public void PreviewFields_ExpandEveryIdentifierToNonEmpty(GameId game)
     {
         foreach (var key in GameCatalog.Identifiers(game))
@@ -110,6 +151,7 @@ public class GameCatalogTests
     [InlineData(GameId.Infinitas)]
     [InlineData(GameId.Popn)]
     [InlineData(GameId.Sdvx)]
+    [InlineData(GameId.Taiko)]
     public void DisplayNameAndToolName_AreNotEmpty(GameId game)
     {
         Assert.False(string.IsNullOrWhiteSpace(GameCatalog.DisplayName(game)));
@@ -125,5 +167,6 @@ public class GameCatalogTests
         Assert.Equal(new[] { PlaySourceId.Reflux, PlaySourceId.DakenCounter }, GameCatalog.PlaySources(GameId.Infinitas));
         Assert.Equal(new[] { PlaySourceId.PopnTracker }, GameCatalog.PlaySources(GameId.Popn));
         Assert.Equal(new[] { PlaySourceId.SdvxHelper }, GameCatalog.PlaySources(GameId.Sdvx));
+        Assert.Equal(new[] { PlaySourceId.TaikoTracker }, GameCatalog.PlaySources(GameId.Taiko));
     }
 }

@@ -14,6 +14,7 @@ public static class GameCatalog
         GameId.Infinitas,
         GameId.Popn,
         GameId.Sdvx,
+        GameId.Taiko,
     };
 
     private static readonly IReadOnlyList<string> InfinitasIdentifiers = new[]
@@ -56,12 +57,26 @@ public static class GameCatalog
         FieldKeys.ExScore,
     };
 
-    private static readonly IReadOnlyList<IdentifierChoice> InfinitasChoices = ToChoices(InfinitasIdentifiers);
-    private static readonly IReadOnlyList<IdentifierChoice> PopnChoices = ToChoices(PopnIdentifiers);
-    private static readonly IReadOnlyList<IdentifierChoice> SdvxChoices = ToChoices(SdvxIdentifiers);
+    // 太鼓の達人は「不可」を pop'n の BAD と同じ $bad で流用する（コンボが切れる唯一の判定という意味が同じ）
+    private static readonly IReadOnlyList<string> TaikoIdentifiers = new[]
+    {
+        FieldKeys.Timestamp,
+        FieldKeys.Title,
+        FieldKeys.DiffLong,
+        FieldKeys.DiffShort,
+        FieldKeys.Level,
+        FieldKeys.Crown,
+        FieldKeys.Score,
+        FieldKeys.Bad,
+    };
 
-    private static IReadOnlyList<IdentifierChoice> ToChoices(IReadOnlyList<string> keys)
-        => keys.Select(key => new IdentifierChoice(key)).ToArray();
+    private static readonly IReadOnlyList<IdentifierChoice> InfinitasChoices = ToChoices(GameId.Infinitas, InfinitasIdentifiers);
+    private static readonly IReadOnlyList<IdentifierChoice> PopnChoices = ToChoices(GameId.Popn, PopnIdentifiers);
+    private static readonly IReadOnlyList<IdentifierChoice> SdvxChoices = ToChoices(GameId.Sdvx, SdvxIdentifiers);
+    private static readonly IReadOnlyList<IdentifierChoice> TaikoChoices = ToChoices(GameId.Taiko, TaikoIdentifiers);
+
+    private static IReadOnlyList<IdentifierChoice> ToChoices(GameId game, IReadOnlyList<string> keys)
+        => keys.Select(key => new IdentifierChoice(key, FieldLabels.Of(key, game))).ToArray();
 
     private static readonly IReadOnlyDictionary<string, string> InfinitasPreview =
         new Dictionary<string, string>
@@ -106,12 +121,26 @@ public static class GameCatalog
             [FieldKeys.ExScore] = "3210",
         };
 
+    private static readonly IReadOnlyDictionary<string, string> TaikoPreview =
+        new Dictionary<string, string>
+        {
+            [FieldKeys.Timestamp] = "00:01:23",
+            [FieldKeys.Title] = "Sample Song",
+            [FieldKeys.DiffLong] = "おに",
+            [FieldKeys.DiffShort] = "ONI",
+            [FieldKeys.Level] = "8",
+            [FieldKeys.Crown] = "フルコンボ",
+            [FieldKeys.Score] = "1004320",
+            [FieldKeys.Bad] = "0",
+        };
+
     /// <summary>ゲーム選択 UI や状態表示に出す名称。</summary>
     public static string DisplayName(GameId game) => game switch
     {
         GameId.Infinitas => "beatmania IIDX INFINITAS",
         GameId.Popn => "pop'n music",
         GameId.Sdvx => "SOUND VOLTEX",
+        GameId.Taiko => "太鼓の達人 ドンダフルフェスティバル",
         _ => game.ToSerializedString(),
     };
 
@@ -120,6 +149,7 @@ public static class GameCatalog
     {
         GameId.Popn => PopnIdentifiers,
         GameId.Sdvx => SdvxIdentifiers,
+        GameId.Taiko => TaikoIdentifiers,
         _ => InfinitasIdentifiers,
     };
 
@@ -128,6 +158,7 @@ public static class GameCatalog
     {
         GameId.Popn => PopnPreview,
         GameId.Sdvx => SdvxPreview,
+        GameId.Taiko => TaikoPreview,
         _ => InfinitasPreview,
     };
 
@@ -139,6 +170,7 @@ public static class GameCatalog
     {
         GameId.Popn => PopnChoices,
         GameId.Sdvx => SdvxChoices,
+        GameId.Taiko => TaikoChoices,
         _ => InfinitasChoices,
     };
 
@@ -148,6 +180,7 @@ public static class GameCatalog
         PlaySourceId.DakenCounter => "打鍵カウンタ",
         PlaySourceId.PopnTracker => "popn-lively-tracker",
         PlaySourceId.SdvxHelper => "SDVX Helper",
+        PlaySourceId.TaikoTracker => "太鼓トラッカー",
         _ => "Reflux",
     };
 
@@ -156,6 +189,7 @@ public static class GameCatalog
     {
         GameId.Popn => PopnSources,
         GameId.Sdvx => SdvxSources,
+        GameId.Taiko => TaikoSources,
         _ => InfinitasSources,
     };
 
@@ -163,4 +197,5 @@ public static class GameCatalog
         new[] { PlaySourceId.Reflux, PlaySourceId.DakenCounter };
     private static readonly IReadOnlyList<PlaySourceId> PopnSources = new[] { PlaySourceId.PopnTracker };
     private static readonly IReadOnlyList<PlaySourceId> SdvxSources = new[] { PlaySourceId.SdvxHelper };
+    private static readonly IReadOnlyList<PlaySourceId> TaikoSources = new[] { PlaySourceId.TaikoTracker };
 }

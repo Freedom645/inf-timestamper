@@ -22,6 +22,9 @@ public enum PlaySourceId
 
     /// <summary>SOUND VOLTEX: SDVX Helper のデータ配信 WebSocket の購読。</summary>
     SdvxHelper,
+
+    /// <summary>太鼓の達人 ドンダフルフェスティバル（Steam 版）: 太鼓トラッカーの出力ファイルの監視。</summary>
+    TaikoTracker,
 }
 
 public static class PlaySourceIdExtensions

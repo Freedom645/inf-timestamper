@@ -5,7 +5,7 @@ using InfTimestamper.Core.Models;
 namespace InfTimestamper.ViewModels.Settings;
 
 /// <summary>
-/// ゲーム別タブ（INFINITAS / pop'n music / SOUND VOLTEX）に共通する設定項目の ViewModel。
+/// ゲーム別タブ（INFINITAS / pop'n music / SOUND VOLTEX / 太鼓の達人）に共通する設定項目の ViewModel。
 /// 「タイムスタンプフォーマット + 識別子の挿入 + プレビュー」という構成はゲーム間で同じなので、
 /// ここに集約してゲーム固有の差分は <see cref="GameCatalog"/> と派生クラスに閉じる。
 ///
@@ -21,7 +21,7 @@ public abstract class GameFormatSettingsViewModel : ObservableBase
     {
         Game = game;
         _timestampFormat = string.IsNullOrEmpty(timestampFormat)
-            ? Core.Settings.AppSettings.DefaultTimestampFormat
+            ? Core.Settings.AppSettings.DefaultTimestampFormatFor(game)
             : timestampFormat;
 
         AvailableIdentifiers = GameCatalog.IdentifierChoices(game);

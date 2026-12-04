@@ -5,6 +5,7 @@ public enum GameId
     Infinitas,
     Popn,
     Sdvx,
+    Taiko,
 }
 
 public static class GameIdExtensions
@@ -12,12 +13,14 @@ public static class GameIdExtensions
     public const string InfinitasSerialized = "INFINITAS";
     public const string PopnSerialized = "POPN";
     public const string SdvxSerialized = "SDVX";
+    public const string TaikoSerialized = "TAIKO";
 
     public static string ToSerializedString(this GameId game) => game switch
     {
         GameId.Infinitas => InfinitasSerialized,
         GameId.Popn => PopnSerialized,
         GameId.Sdvx => SdvxSerialized,
+        GameId.Taiko => TaikoSerialized,
         _ => throw new ArgumentOutOfRangeException(nameof(game), game, "Unknown game id"),
     };
 
@@ -38,6 +41,9 @@ public static class GameIdExtensions
                 return true;
             case SdvxSerialized:
                 game = GameId.Sdvx;
+                return true;
+            case TaikoSerialized:
+                game = GameId.Taiko;
                 return true;
             default:
                 game = default;

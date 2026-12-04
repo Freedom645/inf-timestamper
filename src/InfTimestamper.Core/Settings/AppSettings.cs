@@ -8,6 +8,12 @@ public sealed class AppSettings
 {
     public const int CurrentSchemaVersion = 1;
     public const string DefaultTimestampFormat = "$timestamp $title [$diff_s $level]";
+
+    /// <summary>
+    /// 太鼓の達人の既定フォーマット。太鼓は難易度を「おに ★8」のように正式名と★で読むのが普通なので、
+    /// 他ゲーム共通の <see cref="DefaultTimestampFormat"/> とは分けている。
+    /// </summary>
+    public const string DefaultTaikoTimestampFormat = "$timestamp $title [$diff_l ★$level] ($score, $crown)";
     public const string DefaultObsHost = "127.0.0.1";
     public const int DefaultObsPort = 4455;
 
@@ -45,6 +51,10 @@ public sealed class AppSettings
     [JsonPropertyOrder(5)]
     public SdvxSettings Sdvx { get; set; } = new();
 
+    /// <summary>太鼓の達人。v1.4.0 以前の settings.json には無いので、欠損時は既定値になる。</summary>
+    [JsonPropertyOrder(6)]
+    public TaikoSettings Taiko { get; set; } = new();
+
     public static AppSettings CreateDefault() => new()
     {
         General = new GeneralSettings
@@ -76,7 +86,16 @@ public sealed class AppSettings
             HelperHost = DefaultSdvxHelperHost,
             HelperPort = DefaultSdvxHelperPort,
         },
+        Taiko = new TaikoSettings
+        {
+            TimestampFormat = DefaultTaikoTimestampFormat,
+            TrackerDirectory = string.Empty,
+        },
     };
+
+    /// <summary>ゲームごとの既定タイムスタンプフォーマット。太鼓の達人だけ別の既定を持つ。</summary>
+    public static string DefaultTimestampFormatFor(GameId game)
+        => game == GameId.Taiko ? DefaultTaikoTimestampFormat : DefaultTimestampFormat;
 
     /// <summary>ゲームごとのタイムスタンプフォーマット。未設定なら既定フォーマット。</summary>
     public string TimestampFormatFor(GameId game)
@@ -85,9 +104,10 @@ public sealed class AppSettings
         {
             GameId.Popn => Popn?.TimestampFormat,
             GameId.Sdvx => Sdvx?.TimestampFormat,
+            GameId.Taiko => Taiko?.TimestampFormat,
             _ => Infinitas?.TimestampFormat,
         };
-        return string.IsNullOrEmpty(format) ? DefaultTimestampFormat : format;
+        return string.IsNullOrEmpty(format) ? DefaultTimestampFormatFor(game) : format;
     }
 
     /// <summary>
@@ -97,17 +117,19 @@ public sealed class AppSettings
     {
         GameId.Popn => PlaySourceId.PopnTracker,
         GameId.Sdvx => PlaySourceId.SdvxHelper,
+        GameId.Taiko => PlaySourceId.TaikoTracker,
         _ => PlaySourceIdExtensions.ParseInfinitasSource(Infinitas?.PlaySource),
     };
 
     /// <summary>
-    /// ゲーム検知の監視対象。Reflux / popn-lively-tracker は出力ディレクトリ、
+    /// ゲーム検知の監視対象。Reflux / popn-lively-tracker / 太鼓トラッカーは出力ディレクトリ、
     /// 打鍵カウンタはデータ配信 WebSocket の接続先、SDVX Helper はデータ配信 WebSocket の接続先 +
     /// 任意で SDVX Helper のフォルダ。未設定なら <see cref="WatchTarget.Empty"/>（検知しない）。
     /// </summary>
     public WatchTarget WatchTargetFor(GameId game) => PlaySourceFor(game) switch
     {
         PlaySourceId.PopnTracker => WatchTarget.ForDirectory(Popn?.TrackerDirectory),
+        PlaySourceId.TaikoTracker => WatchTarget.ForDirectory(Taiko?.TrackerDirectory),
         PlaySourceId.SdvxHelper => Sdvx is null
             ? WatchTarget.Empty
             : WatchTarget.ForEndpoint(SdvxHelperEndpoint(Sdvx.HelperHost, Sdvx.HelperPort), Sdvx.HelperDirectory),
@@ -248,4 +270,14 @@ public sealed class SdvxSettings
     /// </summary>
     [JsonPropertyOrder(3)]
     public string HelperDirectory { get; set; } = string.Empty;
+}
+
+public sealed class TaikoSettings
+{
+    [JsonPropertyOrder(0)]
+    public string TimestampFormat { get; set; } = AppSettings.DefaultTaikoTimestampFormat;
+
+    /// <summary>太鼓トラッカーの出力ディレクトリ（state.txt / result.json を含む）。</summary>
+    [JsonPropertyOrder(1)]
+    public string TrackerDirectory { get; set; } = string.Empty;
 }

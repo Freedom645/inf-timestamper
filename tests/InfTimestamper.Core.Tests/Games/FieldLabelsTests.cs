@@ -9,6 +9,7 @@ public class FieldLabelsTests
     [InlineData(GameId.Infinitas)]
     [InlineData(GameId.Popn)]
     [InlineData(GameId.Sdvx)]
+    [InlineData(GameId.Taiko)]
     public void EveryIdentifier_HasALogicalName(GameId game)
     {
         foreach (var key in GameCatalog.Identifiers(game))
@@ -17,6 +18,19 @@ public class FieldLabelsTests
             Assert.False(string.IsNullOrWhiteSpace(label), $"{key} に論理名がありません。");
             Assert.NotEqual(key, label);
         }
+    }
+
+    [Fact]
+    public void TaikoBad_IsShownAsFukaWhileOtherGamesKeepBad()
+    {
+        // 太鼓の「不可」は $bad を流用するが、呼び名だけ太鼓のものにする
+        Assert.Equal("不可数", FieldLabels.Of(FieldKeys.Bad, GameId.Taiko));
+        Assert.Equal("BAD 数", FieldLabels.Of(FieldKeys.Bad, GameId.Popn));
+
+        var taikoBad = GameCatalog.IdentifierChoices(GameId.Taiko).Single(c => c.Key == FieldKeys.Bad);
+        Assert.Equal("不可数 ($bad)", taikoBad.Display);
+        var popnBad = GameCatalog.IdentifierChoices(GameId.Popn).Single(c => c.Key == FieldKeys.Bad);
+        Assert.Equal("BAD 数 ($bad)", popnBad.Display);
     }
 
     [Fact]
@@ -40,6 +54,7 @@ public class FieldLabelsTests
     [InlineData(GameId.Infinitas)]
     [InlineData(GameId.Popn)]
     [InlineData(GameId.Sdvx)]
+    [InlineData(GameId.Taiko)]
     public void IdentifierChoices_MatchIdentifiersInOrder(GameId game)
     {
         Assert.Equal(

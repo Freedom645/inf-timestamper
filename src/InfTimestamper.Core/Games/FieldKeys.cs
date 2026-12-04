@@ -23,13 +23,13 @@ public static class FieldKeys
 
     /// <summary>
     /// 譜面の難易度（正式名）。INFINITAS: BEGINNER〜LEGGENDARIA / pop'n: EASY〜EX /
-    /// SDVX: NOVICE〜MAXIMUM。
+    /// SDVX: NOVICE〜MAXIMUM / 太鼓: かんたん〜おに(裏)。
     /// </summary>
     public const string DiffLong = "diff_l";
 
     /// <summary>
     /// 譜面の難易度（略式表記）。INFINITAS: {SP,DP}{B,N,H,A,L} / pop'n: {E,N,H,EX} /
-    /// SDVX: {NOV,ADV,EXH,MXM}。
+    /// SDVX: {NOV,ADV,EXH,MXM} / 太鼓: {EASY,NORMAL,HARD,ONI,URA}。
     /// </summary>
     public const string DiffShort = "diff_s";
 
@@ -40,7 +40,7 @@ public static class FieldKeys
     /// <summary>EX スコア。INFINITAS（0〜約 4000）と SDVX（0〜ノーツ数×5）で有効。</summary>
     public const string ExScore = "ex_score";
 
-    /// <summary>スコア。pop'n（0〜100000）と SDVX（0〜10,000,000）で有効。</summary>
+    /// <summary>スコア。pop'n（0〜100000）と SDVX（0〜10,000,000）と太鼓（このプレイの点数）で有効。</summary>
     public const string Score = "score";
 
     // ---- INFINITAS 固有 ----
@@ -62,7 +62,11 @@ public static class FieldKeys
     /// <summary>クリアメダル（青丸〜金星）。INFINITAS のクリアランプとは体系が違う。</summary>
     public const string Medal = "medal";
 
-    /// <summary>BAD 数。pop'n はコンボが切れるのが BAD のみなので、INFINITAS のミスカウントとは意味が違う。</summary>
+    /// <summary>
+    /// BAD 数。pop'n はコンボが切れるのが BAD のみなので、INFINITAS のミスカウントとは意味が違う。
+    /// 太鼓の達人の「不可」でも流用する（不可は英語表記が BAD で、コンボが切れる唯一の判定という
+    /// 意味が pop'n の BAD と同じため）。太鼓のタブでは論理名を「不可数」と見せる（<see cref="FieldLabels"/>）。
+    /// </summary>
     public const string Bad = "bad";
 
     // ---- SOUND VOLTEX 固有 ----
@@ -81,6 +85,15 @@ public static class FieldKeys
     /// SDVX は 0〜10,000,000 のスコアを「9,850k」のように読むことが多いため用意している。
     /// </summary>
     public const string ScoreShort = "score_short";
+
+    // ---- 太鼓の達人 固有 ----
+
+    /// <summary>
+    /// このプレイの王冠（未クリア / クリア / フルコンボ / ドンダフル）。
+    /// INFINITAS のクリアランプ・pop'n のクリアメダルとは体系が違うため別キーにしている。
+    /// 自己ベスト側の王冠ではない。
+    /// </summary>
+    public const string Crown = "crown";
 
     // ---- 型情報 ----
 

@@ -1,0 +1,15 @@
+{
+  "stamp": "20261204-204604",
+  "time": "2026-12-04 20:46:04",
+  "uid": 28,
+  "music": {"uid": 28, "id": "7fuku", "title": "激運！七福ハッピークルー", "subtitle": "コバヤシユウヤ(IOSYS) feat. 山本椛 (monotone)", "star": 7},
+  "course": 2,
+  "course_name": "むずかしい",
+  "play": {"uid": 28, "course": 2, "score": 676500, "good": 277, "ok": 186, "bad": 63, "combo": 44, "renda": 100, "result_type": 1, "crown": 2, "is_hiscore": false, "source": "result"},
+  "score": 676500,
+  "crown": 2,
+  "crown_name": "クリア",
+  "best_before": {"uid": 28, "course": 2, "score": 927480, "good": 465, "ok": 59, "bad": 2, "combo": 333, "renda": 95, "crown": 2, "play_count": 19, "cleared": true, "all_good": false},
+  "best_after": {"uid": 28, "course": 2, "score": 927480, "good": 465, "ok": 59, "bad": 2, "combo": 333, "renda": 95, "crown": 2, "play_count": 20, "cleared": true, "all_good": false},
+  "new_best": false, "new_crown": false, "first_play": false, "score_delta": 0, "updated": [], "play_id": 1
+}

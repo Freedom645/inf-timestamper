@@ -64,7 +64,7 @@
                               SelectedValuePath="Id"
                               SelectedValue="{Binding SelectedGame}"
                               IsEnabled="{Binding IsGameSelectable}"
-                              Width="200" Margin="4,0,16,0"
+                              Width="250" Margin="4,0,16,0"
                               behaviors:HintTextBehavior.Text="記録対象のゲーム。記録を開始すると変更できません" />
                     <TextBlock Text="状態:" FontWeight="Bold" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding StateLabel}" Margin="4,0,0,0" VerticalAlignment="Center"

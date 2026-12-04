@@ -5,8 +5,8 @@ namespace InfTimestamper.Core.Games;
 ///
 /// 実装は取得元（<see cref="PlaySourceId"/>）ごとに 1 つ。INFINITAS が <c>Reflux.RefluxPlayWatcher</c> と
 /// <c>DakenCounter.DakenCounterPlayWatcher</c>（設定で選ぶ）、pop'n music が <c>Popn.PopnPlayWatcher</c>、
-/// SOUND VOLTEX が <c>Sdvx.SdvxHelperPlayWatcher</c>。
-/// Reflux / pop'n は「外部ツールが出力する 1 行の状態ファイル + JSON のリザルトファイル」のファイル監視、
+/// SOUND VOLTEX が <c>Sdvx.SdvxHelperPlayWatcher</c>、太鼓の達人が <c>Taiko.TaikoPlayWatcher</c>。
+/// Reflux / pop'n / 太鼓は「外部ツールが出力する 1 行の状態ファイル + JSON のリザルトファイル」のファイル監視、
 /// 打鍵カウンタ / SDVX は外部ツールのデータ配信 WebSocket の購読と、取得方式が異なる。
 /// RecordingCoordinator からはこの抽象だけを見る。
 /// </summary>

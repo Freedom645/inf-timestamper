@@ -13,6 +13,7 @@ using InfTimestamper.Core.Sdvx;
 using InfTimestamper.Core.Reflux;
 using InfTimestamper.Core.Settings;
 using InfTimestamper.Core.States;
+using InfTimestamper.Core.Taiko;
 using InfTimestamper.Core.Threading;
 using InfTimestamper.Core.Updates;
 using InfTimestamper.Services;
@@ -117,7 +118,7 @@ public partial class App : Application
                 services.AddSingleton<IUiDispatcher, WpfDispatcher>();
 
                 // ゲームのプレイ検知は外部ツールの出力を読んで行う（OBS は配信開始/終了検知に限定）。
-                // Reflux / popn-lively-tracker はファイル監視、打鍵カウンタ / SDVX Helper は WebSocket 購読。
+                // Reflux / popn-lively-tracker / 太鼓トラッカーはファイル監視、打鍵カウンタ / SDVX Helper は WebSocket 購読。
                 // INFINITAS は Reflux と打鍵カウンタのどちらを使うかを設定で選ぶ
                 services.AddSingleton<RefluxPlayWatcher>(sp => new RefluxPlayWatcher(
                     sp.GetRequiredService<ILogger<RefluxPlayWatcher>>()));
@@ -127,6 +128,8 @@ public partial class App : Application
                     sp.GetRequiredService<ILogger<PopnPlayWatcher>>()));
                 services.AddSingleton<SdvxHelperPlayWatcher>(sp => new SdvxHelperPlayWatcher(
                     sp.GetRequiredService<ILogger<SdvxHelperPlayWatcher>>()));
+                services.AddSingleton<TaikoPlayWatcher>(sp => new TaikoPlayWatcher(
+                    sp.GetRequiredService<ILogger<TaikoPlayWatcher>>()));
                 services.AddSingleton<IReadOnlyDictionary<PlaySourceId, IPlayWatcher>>(sp =>
                     new Dictionary<PlaySourceId, IPlayWatcher>
                     {
@@ -134,6 +137,7 @@ public partial class App : Application
                         [PlaySourceId.DakenCounter] = sp.GetRequiredService<DakenCounterPlayWatcher>(),
                         [PlaySourceId.PopnTracker] = sp.GetRequiredService<PopnPlayWatcher>(),
                         [PlaySourceId.SdvxHelper] = sp.GetRequiredService<SdvxHelperPlayWatcher>(),
+                        [PlaySourceId.TaikoTracker] = sp.GetRequiredService<TaikoPlayWatcher>(),
                     });
                 services.AddSingleton<RecordingCoordinator>(sp => new RecordingCoordinator(
                     sp.GetRequiredService<AppStateMachine>(),

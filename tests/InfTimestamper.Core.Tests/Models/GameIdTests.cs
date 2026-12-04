@@ -8,6 +8,7 @@ public class GameIdTests
     [InlineData(GameId.Infinitas, "INFINITAS")]
     [InlineData(GameId.Popn, "POPN")]
     [InlineData(GameId.Sdvx, "SDVX")]
+    [InlineData(GameId.Taiko, "TAIKO")]
     public void ToSerializedString_ReturnsExpectedValue(GameId game, string expected)
     {
         Assert.Equal(expected, game.ToSerializedString());
@@ -17,6 +18,7 @@ public class GameIdTests
     [InlineData("INFINITAS", GameId.Infinitas)]
     [InlineData("POPN", GameId.Popn)]
     [InlineData("SDVX", GameId.Sdvx)]
+    [InlineData("TAIKO", GameId.Taiko)]
     public void ParseSerialized_RoundTripsKnownValue(string raw, GameId expected)
     {
         Assert.Equal(expected, GameIdExtensions.ParseSerialized(raw));

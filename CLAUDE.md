@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## リポジトリの状態
 
-実装は一通り完了している。MVP に必要な機能（状態機械・OBS 接続・ゲーム検知・フォーマット展開・永続化・設定画面・ログ・自己アップデート）に加え、3 ゲーム目（SOUND VOLTEX）まで通っており、**3 ゲームとも実機検証済み**。`dotnet build` 警告 0 / `dotnet test` 全緑。最新リリースは v1.4.0（INFINITAS の検知元に打鍵カウンタを選べるようにした。Phase 13 / issue #13。α.1 → α.2 で実機確認済み）。YouTube 対応（v1.3.0-alpha.1、`feature/youtube-description-sync`）は v1.4.0 を含まない別系統のまま。
+実装は一通り完了している。MVP に必要な機能（状態機械・OBS 接続・ゲーム検知・フォーマット展開・永続化・設定画面・ログ・自己アップデート）に加え、3 ゲーム目（SOUND VOLTEX）まで通っており、**3 ゲームとも実機検証済み**。4 ゲーム目の太鼓の達人（Phase 14、`feat/taiko`）はコード側完了・実機未確認。`dotnet build` 警告 0 / `dotnet test` 全緑。最新リリースは v1.4.0（INFINITAS の検知元に打鍵カウンタを選べるようにした。Phase 13 / issue #13。α.1 → α.2 で実機確認済み）。YouTube 対応（v1.3.0-alpha.1、`feature/youtube-description-sync`）は v1.4.0 を含まない別系統のまま。
 
 進捗と「次にやること」の正本は `docs/実装計画.md`（フェーズ別の DoD とセッション引き継ぎメモ）。**作業を始める前にその「現在のフェーズ」節を読むこと。**
 
@@ -23,11 +23,11 @@ dotnet publish src/InfTimestamper/InfTimestamper.csproj -c Release -r win-x64 --
 
 **INF-TIMESTAMPER** — Windows スタンドアロンアプリ。OBS を使った音楽ゲーム配信に対し、YouTube アーカイブ向けのタイムスタンプ（チャプター文字列）を自動生成する。
 
-対応ゲームは **コナステ版 beatmaniaIIDX INFINITAS**（`INFINITAS`）、**pop'n music**（`POPN`）、**SOUND VOLTEX**（`SDVX`）の 3 つ。**1 配信 = 1 ゲーム**で、記録対象はメインウィンドウのゲーム選択コンボボックスで決める（`初期状態` でのみ変更可能）。
+対応ゲームは **コナステ版 beatmaniaIIDX INFINITAS**（`INFINITAS`）、**pop'n music**（`POPN`）、**SOUND VOLTEX**（`SDVX`）、**太鼓の達人 ドンダフルフェスティバル（Steam 版）**（`TAIKO`）の 4 つ。**1 配信 = 1 ゲーム**で、記録対象はメインウィンドウのゲーム選択コンボボックスで決める（`初期状態` でのみ変更可能）。
 
 ゲーム抽象化は Phase 9 で `Core/Games/` に抽出済み。**ゲームを増やすときに触るのは 4 箇所**：`Models/GameId`（enum + シリアライズ表記）／`Games/GameCatalog`（表示名・識別子リスト・プレビューデータ・検知元の一覧）／新しい `Games/PlaySourceId` の値と `IPlayWatcher` 実装（+ 対応する FieldMapper）／設定ダイアログのタブと `AppSettings` のゲーム別セクション。
 
-**ゲームとプレイ検知の取得元（`PlaySourceId`：`Reflux` / `DakenCounter` / `PopnTracker` / `SdvxHelper`）は別物**（issue #13）。INFINITAS だけ Reflux と打鍵カウンタを設定で選べる（既定 Reflux）。`AppSettings.PlaySourceFor(GameId)` が取得元を、`AppSettings.WatchTargetFor(GameId)` が監視対象を決め、`RecordingCoordinator` は `IReadOnlyDictionary<PlaySourceId, IPlayWatcher>` から `Options.PlaySource` でウォッチャーを選ぶ。ウォッチャー名（ログ・設定画面）は `GameCatalog.WatcherToolName(PlaySourceId)`。
+**ゲームとプレイ検知の取得元（`PlaySourceId`：`Reflux` / `DakenCounter` / `PopnTracker` / `SdvxHelper` / `TaikoTracker`）は別物**（issue #13）。INFINITAS だけ Reflux と打鍵カウンタを設定で選べる（既定 Reflux）。`AppSettings.PlaySourceFor(GameId)` が取得元を、`AppSettings.WatchTargetFor(GameId)` が監視対象を決め、`RecordingCoordinator` は `IReadOnlyDictionary<PlaySourceId, IPlayWatcher>` から `Options.PlaySource` でウォッチャーを選ぶ。ウォッチャー名（ログ・設定画面）は `GameCatalog.WatcherToolName(PlaySourceId)`。
 
 `IPlayWatcher.Start(WatchTarget target)` の `WatchTarget` は `Directory` / `Endpoint` を持つレコード。ファイル監視系は `Directory`（出力ディレクトリ）だけ、打鍵カウンタは `Endpoint`（`ws://host:port`）だけ、SDVX は `Endpoint` + 任意で `Directory`（SDVX Helper のフォルダ。ログ監視用）。WebSocket の接続・受信・バックオフ再接続は `Net/WebSocketSubscription` で打鍵カウンタと SDVX が共有している（同じ作者・同じ配信サーバ実装のため）。
 
@@ -75,7 +75,7 @@ OBS WebSocket は **配信開始/終了の検知**（= タイムスタンプの�
 
 ### ゲーム検知の方針（外部ツールの出力を読む）
 
-INFINITAS（Reflux）と pop'n music は「外部ツールが出力する 1 行の状態ファイル + JSON のリザルトファイル」を `FileSystemWatcher` で監視する。INFINITAS（打鍵カウンタ）と SDVX は外部ツールのデータ配信 WebSocket を購読する（下記）。取得方式が違っても `Core/Games/IPlayWatcher`（`PlayStarted` / `PlayResultDetected`）で抽象化してあり、`RecordingCoordinator` は `IReadOnlyDictionary<PlaySourceId, IPlayWatcher>` を受け取って `Options.PlaySource` で動かすウォッチャーを選ぶ。
+INFINITAS（Reflux）と pop'n music と太鼓の達人は「外部ツールが出力する 1 行の状態ファイル + JSON のリザルトファイル」を `FileSystemWatcher` で監視する。INFINITAS（打鍵カウンタ）と SDVX は外部ツールのデータ配信 WebSocket を購読する（下記）。取得方式が違っても `Core/Games/IPlayWatcher`（`PlayStarted` / `PlayResultDetected`）で抽象化してあり、`RecordingCoordinator` は `IReadOnlyDictionary<PlaySourceId, IPlayWatcher>` を受け取って `Options.PlaySource` で動かすウォッチャーを選ぶ。
 
 #### INFINITAS（Reflux ファイル監視）
 
@@ -114,6 +114,14 @@ INFINITAS のプレイ開始とプレイデータは、**Reflux が出力する�
 
 マッピングは `PopnFieldMapper` に集約。**`record` セクションと `previous_best` / `new_record` / `previous_medal` / `new_medal` は自己ベスト側の値でこのプレイの成績ではないため、意図的に取り込んでいない**（`rank` / `medal` / `score` がこのプレイの値）。譜面が特定できなかったプレイ（`music` が `null`）は曲情報だけを欠損扱いにし、成績側は実測値として記録する。
 
+#### 太鼓の達人（太鼓トラッカーファイル監視）
+
+`TaikoPlayWatcher` が `state.txt` と `result.json` の両方を監視する（`Core/Taiko/`）。入力は外部の太鼓トラッカーが出力するファイル（実出力サンプルは `docs/sample/taiko-tracker/`）。`state.txt` の 4 語は pop'n と同じで、構造も `PopnPlayWatcher` と同じ（`プレイ中` 突入で `PlayStarted` + リザルト待ち、`result.json` 自身の書き換えで `PlayResultDetected`、`time` がプレイ開始 − 1 秒より前なら棄却、待ちでないときの変化は無視）。
+
+**pop'n と順序が逆になる一点**：太鼓トラッカーはプレイの終わりを演奏の終わり際に検知するので、**`result.json` は `state.txt` が `プレイ終了` になる約 5 秒前（まだ `プレイ中` の間）に書かれる**。そのため `プレイ中` 離脱ではリザルト待ちを解除しない（リザルトはその前にも後にも来うる）。次の `プレイ中` 突入で待ちを置き換える。
+
+マッピングは `TaikoFieldMapper` に集約。成績は `play`（このプレイ）からだけ取る。**`play` は太鼓トラッカーが成績を取得できなかったとき `null` になり、そのときトップレベルの `score` は自己ベストの値で埋められることがある**ので、トップレベルの `score` / `crown` と `best_before` / `best_after` / `new_best` 等の自己ベスト側は取り込まない。`play` が `null` なら曲情報（`$title` / `$level`（★）/ `$diff_*`）だけを記録する。
+
 #### SOUND VOLTEX（SDVX Helper の WebSocket 購読）
 
 **ここだけファイル監視ではない。** SDVX Helper は v1.0 系まで `out/history_cursong.xml` を出力していたが、v2 系（v.2.0.0 以降）でファイル出力を廃止し、OBS ブラウザソース向けの WebSocket 配信（既定 `ws://127.0.0.1:8767`）へ移行した。**SDVX Helper 側は `localhost` にしか bind しない**（`websockets.serve(handler, 'localhost', port)` でホストはハードコード）ので、別 PC からは繋がらない。設定でホストを変えられるようにはしてあるが、それはポートフォワード等を挟む場合のためで既定は `127.0.0.1`。`SdvxHelperPlayWatcher` はこの配信サーバへ `ClientWebSocket` で接続し、切断時は OBS 接続と同じ `BackoffSchedule` で再接続する（`Core/Sdvx/`）。
@@ -131,7 +139,7 @@ INFINITAS のプレイ開始とプレイデータは、**Reflux が出力する�
 
 クリップボードコピー時の文字列はユーザがフォーマット文字列で定義する。`$timestamp` `$title` `$diff_s` などの識別子が実データに置換される（識別子一覧は `docs/要件.md` 参照）。
 
-識別子は**ハイブリッド方針**（Phase 9 で決定）。ゲーム間で意味が変わらない `$timestamp` / `$title` / `$level` / `$diff_l` / `$diff_s` は共通で流用し、体系そのものが違う成績系はゲームごとに新設する（INFINITAS: `$dj_level` / `$lamp` / `$miss_count`、pop'n: `$rank` / `$medal` / `$bad`、SDVX: `$grade` / `$clear_lamp` / `$score_short`）。「そのプレイの得点」という意味が変わらない `$score`（pop'n / SDVX）と `$ex_score`（INFINITAS / SDVX）は複数ゲームで流用する。キーの正本は `Games/FieldKeys`、どの識別子がどのゲームで有効かは `Games/GameCatalog.Identifiers` が持つ。タイムスタンプフォーマットもゲームごとに別々に保持する（`AppSettings.Infinitas` / `AppSettings.Popn` / `AppSettings.Sdvx`）。
+識別子は**ハイブリッド方針**（Phase 9 で決定）。ゲーム間で意味が変わらない `$timestamp` / `$title` / `$level` / `$diff_l` / `$diff_s` は共通で流用し、体系そのものが違う成績系はゲームごとに新設する（INFINITAS: `$dj_level` / `$lamp` / `$miss_count`、pop'n: `$rank` / `$medal` / `$bad`、SDVX: `$grade` / `$clear_lamp` / `$score_short`）。「そのプレイの得点」という意味が変わらない `$score`（pop'n / SDVX / 太鼓）と `$ex_score`（INFINITAS / SDVX）は複数ゲームで流用する。太鼓の達人は王冠に `$crown` を新設し、不可数は「コンボが切れる唯一の判定」という意味が pop'n の BAD と同じなので `$bad` を流用している（太鼓のタブでだけ論理名を「不可数」と見せる。`FieldLabels.Of(key, game)`）。太鼓の `$diff_s` は `EASY` / `NORMAL` / `HARD` / `ONI` / `URA`。キーの正本は `Games/FieldKeys`、どの識別子がどのゲームで有効かは `Games/GameCatalog.Identifiers` が持つ。タイムスタンプフォーマットもゲームごとに別々に保持する（`AppSettings.Infinitas` / `AppSettings.Popn` / `AppSettings.Sdvx` / `AppSettings.Taiko`）。既定フォーマットは太鼓だけ別（`AppSettings.DefaultTimestampFormatFor(GameId)`）。
 
 識別子の論理名（設定画面で「論理名 ($key)」と見せるための日本語名）は `Games/FieldLabels`、
 セレクトボックス / サジェストに渡す 1 項目は `Games/IdentifierChoice`。サジェストの
@@ -180,7 +188,7 @@ inf-timestamper/
 │   ├── 要件.md                     仕様の正本
 │   ├── 実装計画.md                 フェーズ別の進捗・DoD・引き継ぎメモ
 │   ├── release.md                  publish → vpk pack → GitHub Releases のリリース手順
-│   └── sample/                     外部ツールの実出力サンプル（reflux / popn-tracker / sdvx_helper / daken-counter）
+│   └── sample/                     外部ツールの実出力サンプル（reflux / popn-tracker / sdvx_helper / daken-counter / taiko-tracker）
 ├── tools/
 │   └── daken-counter-probe.ps1     打鍵カウンタの配信を受信時刻つきでダンプするプローブ（実機調査用）
 ├── src/
@@ -201,6 +209,7 @@ inf-timestamper/
 | `Games/` | ゲーム抽象化。`FieldKeys`（識別子キーの正本）/ `FieldLabels`（識別子の論理名）/ `GameCatalog`（ゲーム別メタデータ）/ `PlaySourceId`（検知元）/ `IPlayWatcher` / `WatchTarget` / `PlayEvents` |
 | `Reflux/` | INFINITAS のゲーム検知。`RefluxPlayWatcher` / `RefluxLatestJson` / `RefluxFieldMapper` |
 | `Popn/` | pop'n music のゲーム検知。`PopnPlayWatcher` / `PopnResultJson` / `PopnFieldMapper` |
+| `Taiko/` | 太鼓の達人のゲーム検知（太鼓トラッカー）。`TaikoPlayWatcher` / `TaikoResultJson` / `TaikoFieldMapper` |
 | `DakenCounter/` | INFINITAS のゲーム検知（打鍵カウンタ）。`DakenCounterPlayWatcher`（WebSocket 購読）/ `DakenCounterFieldMapper` |
 | `Sdvx/` | SOUND VOLTEX のゲーム検知。`SdvxHelperPlayWatcher`（WebSocket 購読）/ `SdvxHelperLogTail`（ログ監視）/ `SdvxFieldMapper` |
 | `Net/` | `WebSocketSubscription` — 打鍵カウンタ / SDVX Helper 共通の WebSocket 受信ループ（接続・受信・バックオフ再接続） |

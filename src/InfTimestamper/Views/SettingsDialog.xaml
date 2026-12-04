@@ -314,6 +314,50 @@
                                Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0" />
                 </StackPanel>
             </TabItem>
+
+            <!-- 太鼓の達人 -->
+            <TabItem Header="太鼓の達人">
+                <StackPanel Margin="12">
+                    <TextBlock Text="タイムスタンプフォーマット" FontWeight="Bold" Margin="0,0,0,4" />
+                    <TextBox x:Name="TaikoFormatTextBox"
+                             Text="{Binding Taiko.TimestampFormat, UpdateSourceTrigger=PropertyChanged}"
+                             FontFamily="Consolas, Cascadia Mono"
+                             Padding="4" Margin="0,0,0,4" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="識別子:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <ComboBox x:Name="TaikoIdentifierCombo"
+                                  ItemsSource="{Binding Taiko.AvailableIdentifiers}"
+                                  DisplayMemberPath="Display"
+                                  SelectedValuePath="Key"
+                                  SelectedValue="{Binding Taiko.SelectedIdentifier}"
+                                  Width="260" />
+                        <Button Content="追加" Width="60" Margin="6,0,0,0"
+                                Click="OnAddTaikoIdentifierClick" />
+                    </StackPanel>
+
+                    <TextBlock Text="プレビュー" FontWeight="Bold" Margin="0,4,0,2" />
+                    <Border BorderBrush="LightGray" BorderThickness="1" Padding="6">
+                        <TextBlock Text="{Binding Taiko.Preview}"
+                                   FontFamily="Consolas, Cascadia Mono" />
+                    </Border>
+
+                    <TextBlock Text="太鼓トラッカー出力ディレクトリ" FontWeight="Bold" Margin="0,12,0,4" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0"
+                                 Text="{Binding Taiko.WatchDirectory, UpdateSourceTrigger=PropertyChanged}"
+                                 Padding="4" />
+                        <Button Grid.Column="1" Content="参照..." Width="80" Margin="6,0,0,0"
+                                Command="{Binding Taiko.BrowseWatchDirectoryCommand}" />
+                    </Grid>
+                    <TextBlock Text="太鼓トラッカーが state.txt / result.json を出力するフォルダを指定します。トラッカーは別途起動しておく必要があります。成績はプレイの終わり際に記録されます。"
+                               Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0" />
+                </StackPanel>
+            </TabItem>
         </TabControl>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
