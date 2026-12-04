@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## リポジトリの状態
 
-実装は一通り完了している。MVP に必要な機能（状態機械・OBS 接続・ゲーム検知・フォーマット展開・永続化・設定画面・ログ・自己アップデート）に加え、3 ゲーム目（SOUND VOLTEX）まで通っており、**3 ゲームとも実機検証済み**。4 ゲーム目の太鼓の達人（Phase 14、`feat/taiko`）はコード側完了・実機未確認。`dotnet build` 警告 0 / `dotnet test` 全緑。最新リリースは v1.4.0（INFINITAS の検知元に打鍵カウンタを選べるようにした。Phase 13 / issue #13。α.1 → α.2 で実機確認済み）。YouTube 対応（v1.3.0-alpha.1、`feature/youtube-description-sync`）は v1.4.0 を含まない別系統のまま。
+実装は一通り完了している。MVP に必要な機能（状態機械・OBS 接続・ゲーム検知・フォーマット展開・永続化・設定画面・ログ・自己アップデート）に加え、3 ゲーム目（SOUND VOLTEX）まで通っており、**3 ゲームとも実機検証済み**。4 ゲーム目の太鼓の達人（Phase 14）も実機検証済み。`dotnet build` 警告 0 / `dotnet test` 全緑。最新リリースは v1.5.0（太鼓の達人 ドンダフルフェスティバルに対応。Phase 14）。その前の v1.4.0 は INFINITAS の検知元に打鍵カウンタを選べるようにした版（Phase 13 / issue #13）。YouTube 対応（v1.3.0-alpha.1、`feature/youtube-description-sync`）は v1.4.0 以降を含まない別系統のまま。
 
 進捗と「次にやること」の正本は `docs/実装計画.md`（フェーズ別の DoD とセッション引き継ぎメモ）。**作業を始める前にその「現在のフェーズ」節を読むこと。**
 
