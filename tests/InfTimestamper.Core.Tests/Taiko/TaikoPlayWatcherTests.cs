@@ -281,6 +281,118 @@ public class TaikoPlayWatcherTests
         }
     }
 
+    private static string Playing(string time, string title = "激運！七福ハッピークルー") => $$"""
+        {
+          "stamp": "20261207-204604",
+          "time": "{{time}}",
+          "uid": 28,
+          "music": {"uid": 28, "id": "7fuku", "title": "{{title}}", "subtitle": "", "star": 7},
+          "course": 3,
+          "course_name": "おに"
+        }
+        """;
+
+    [Fact]
+    public void EnterPlaying_WithPlayingJson_FiresPlayStartedWithSongInfo()
+    {
+        // 太鼓トラッカーは state.txt を「プレイ中」にする前に playing.json を書く
+        var watcher = new TaikoPlayWatcher();
+        PlayStartedEventArgs? started = null;
+        watcher.PlayStarted += (_, e) => started = e;
+
+        using var harness = new TaikoTestHarness(watcher);
+        harness.SetState(TaikoPlayWatcher.StateMusicSelect);
+        harness.PutPlaying(Playing(Now()));
+        harness.SetState(TaikoPlayWatcher.StatePlaying);
+
+        Assert.NotNull(started);
+        Assert.Equal("激運！七福ハッピークルー", started!.Fields[FieldKeys.Title]);
+        Assert.Equal("7", started.Fields[FieldKeys.Level]);
+        Assert.Equal("おに", started.Fields[FieldKeys.DiffLong]);
+        Assert.False(started.Fields.ContainsKey("score"));
+    }
+
+    [Fact]
+    public void AbortedPlay_KeepsSongInfoFromPlayingJson()
+    {
+        // 途中でやめたプレイ（result.json が書かれない）でも、プレイ開始の時点で曲名が付いている
+        var watcher = new TaikoPlayWatcher();
+        var started = new List<PlayStartedEventArgs>();
+        var results = new List<PlayResultEventArgs>();
+        watcher.PlayStarted += (_, e) => started.Add(e);
+        watcher.PlayResultDetected += (_, e) => results.Add(e);
+
+        using var harness = new TaikoTestHarness(watcher);
+        harness.SetState(TaikoPlayWatcher.StateMusicSelect);
+        harness.PutPlaying(Playing(Now(), "一曲目"));
+        harness.SetState(TaikoPlayWatcher.StatePlaying);
+        harness.SetState(TaikoPlayWatcher.StateMusicSelect);   // 選曲にもどる
+        harness.PutPlaying(Playing(Now(), "二曲目"));
+        harness.SetState(TaikoPlayWatcher.StatePlaying);
+
+        Assert.Equal(2, started.Count);
+        Assert.Equal("一曲目", started[0].Fields["title"]);
+        Assert.Equal("二曲目", started[1].Fields["title"]);
+        Assert.Empty(results);
+    }
+
+    [Fact]
+    public void StalePlayingJson_IsIgnoredAtStart()
+    {
+        // 前回のプレイの playing.json（古い time）は使わない
+        var watcher = new TaikoPlayWatcher();
+        PlayStartedEventArgs? started = null;
+        watcher.PlayStarted += (_, e) => started = e;
+
+        using var harness = new TaikoTestHarness(watcher);
+        harness.SetState(TaikoPlayWatcher.StateMusicSelect);
+        harness.PutPlaying(Playing(Now(TimeSpan.FromMinutes(-3))));
+        harness.SetState(TaikoPlayWatcher.StatePlaying);
+
+        Assert.NotNull(started);
+        Assert.Empty(started!.Fields);
+    }
+
+    [Fact]
+    public void PlayingJsonAfterPlayStarted_IsMergedOnce()
+    {
+        // まれに playing.json が「プレイ中」より後に書かれたら、リザルトと同じく直近のエントリへマージする
+        var watcher = new TaikoPlayWatcher();
+        PlayStartedEventArgs? started = null;
+        var results = new List<PlayResultEventArgs>();
+        watcher.PlayStarted += (_, e) => started = e;
+        watcher.PlayResultDetected += (_, e) => results.Add(e);
+
+        using var harness = new TaikoTestHarness(watcher);
+        harness.EnterPlay();
+        Assert.Empty(started!.Fields);
+
+        harness.WritePlaying(Playing(Now()));
+        harness.WritePlaying(Playing(Now()));
+
+        Assert.Single(results);
+        Assert.Equal("激運！七福ハッピークルー", results[0].Fields["title"]);
+
+        // リザルトは別に受け付ける
+        harness.WriteResult(MakeResult(time: Now()));
+        Assert.Equal(2, results.Count);
+        Assert.Equal("676500", results[1].Fields["score"]);
+    }
+
+    [Fact]
+    public void PlayingJsonOutsidePlay_IsIgnored()
+    {
+        var watcher = new TaikoPlayWatcher();
+        var results = new List<PlayResultEventArgs>();
+        watcher.PlayResultDetected += (_, e) => results.Add(e);
+
+        using var harness = new TaikoTestHarness(watcher);
+        harness.SetState(TaikoPlayWatcher.StateMusicSelect);
+        harness.WritePlaying(Playing(Now()));
+
+        Assert.Empty(results);
+    }
+
     private static string Now(TimeSpan? offset = null)
         => DateTimeOffset.Now.Add(offset ?? TimeSpan.Zero).ToString("yyyy-MM-dd HH:mm:ss");
 }

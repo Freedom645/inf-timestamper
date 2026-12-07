@@ -52,6 +52,16 @@ public sealed class TaikoTestHarness : IDisposable
         _watcher.ProcessResult();
     }
 
+    /// <summary>playing.json に生 JSON を書く（状態処理は走らせない。プレイ開始より先に書く順序を作れる）。</summary>
+    public void PutPlaying(string json) => Write(TaikoPlayWatcher.PlayingFileName, json);
+
+    /// <summary>playing.json に生 JSON を書いて、その検知処理を走らせる。</summary>
+    public void WritePlaying(string json)
+    {
+        Write(TaikoPlayWatcher.PlayingFileName, json);
+        _watcher.ProcessPlaying();
+    }
+
     private void Write(string name, string content)
         => File.WriteAllText(System.IO.Path.Combine(_dir.Path, name), content);
 

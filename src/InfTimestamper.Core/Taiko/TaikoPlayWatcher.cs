@@ -20,12 +20,21 @@ namespace InfTimestamper.Core.Taiko;
 /// （リザルトはそのエッジの前にも後にも来うる）。リザルト待ちを打ち切るのは、リザルトを採用したときと
 /// 次の「プレイ中」突入（新しい待ちで置き換える）のときだけ。
 /// 読み込み中は <c>state.txt</c> が書き換えられない（直前の状態を保つ）ので、ロードを挟んでも誤検知しない。
+///
+/// **曲情報はプレイ開始の時点でも取れる。** 太鼓トラッカーは演奏の始めに <c>playing.json</c>
+/// （遊び始めた曲と難易度。<c>result.json</c> と同じ形で成績だけ無い）を、<c>state.txt</c> が
+/// 「プレイ中」になるより先に書く。「プレイ中」突入でこれを読み、<see cref="PlayStarted"/> の Fields に
+/// 載せる。途中でやめたプレイ（「曲を最初から」「選曲にもどる」）は <c>result.json</c> が書かれないので、
+/// 曲名を残す手段はこれしかない。まれに <c>playing.json</c> が「プレイ中」より後に書かれたときは、
+/// その書き換えを <see cref="PlayResultDetected"/> として直近のエントリへマージする。
+/// 古い版の太鼓トラッカー（<c>playing.json</c> を書かない）では従来どおり Fields は空。
 /// 書き出しは <c>.tmp</c> → 置き換えのアトミック方式なので中途半端な内容は読まれない。
 /// </summary>
 public sealed class TaikoPlayWatcher : IPlayWatcher
 {
     public const string StateFileName = "state.txt";
     public const string ResultFileName = "result.json";
+    public const string PlayingFileName = "playing.json";
 
     public const string StateMusicSelect = "選曲画面";
     public const string StatePlaying = "プレイ中";
@@ -42,6 +51,14 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
     /// </summary>
     private static readonly TimeSpan ResultTimeSlack = TimeSpan.FromSeconds(1);
 
+    /// <summary>
+    /// <c>playing.json</c> の <c>time</c> がプレイ開始よりこれ以上前なら前回の残りとみなす。
+    /// 太鼓トラッカーは <c>playing.json</c> を <c>state.txt</c> より先に書くので、正常でも time は
+    /// プレイ開始（こちらが「プレイ中」を見た時刻）の少し前になる。秒の切り捨てと監視の遅れのぶんの猶予。
+    /// 前回のプレイの <c>playing.json</c> は少なくとも選曲と読み込みのぶん古い。
+    /// </summary>
+    private static readonly TimeSpan PlayingTimeSlack = TimeSpan.FromSeconds(5);
+
     private readonly ILogger<TaikoPlayWatcher> _logger;
     private readonly object _gate = new();
 
@@ -49,6 +66,8 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
     private string _directory = string.Empty;
     private string _lastState = StateIdle;
     private DateTimeOffset? _awaitingResultSince;
+    private DateTimeOffset? _playStartedAt;
+    private bool _playingApplied;
     private bool _disposed;
 
     public TaikoPlayWatcher()
@@ -59,7 +78,10 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
         _logger = logger ?? NullLogger<TaikoPlayWatcher>.Instance;
     }
 
-    /// <summary>プレイ開始検知。CapturedAt はエッジ検知時刻。曲情報はリザルトまで判らないため Fields は空。</summary>
+    /// <summary>
+    /// プレイ開始検知。CapturedAt はエッジ検知時刻。Fields は <c>playing.json</c> から展開した曲・難易度
+    /// （読めなければ空。成績はリザルトまで判らない）。
+    /// </summary>
     public event EventHandler<PlayStartedEventArgs>? PlayStarted;
 
     /// <summary>プレイリザルト検知。Fields は result.json から展開した各識別子。</summary>
@@ -97,6 +119,8 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
             _directory = directory;
             _lastState = StateIdle;
             _awaitingResultSince = null;
+            _playStartedAt = null;
+            _playingApplied = false;
 
             var watcher = new FileSystemWatcher(directory)
             {
@@ -104,6 +128,7 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
             };
             watcher.Filters.Add(StateFileName);
             watcher.Filters.Add(ResultFileName);
+            watcher.Filters.Add(PlayingFileName);
             watcher.Changed += OnFileChanged;
             watcher.Created += OnFileChanged;
             watcher.Renamed += OnFileRenamed;
@@ -127,6 +152,8 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
             _watcher = null;
             _lastState = StateIdle;
             _awaitingResultSince = null;
+            _playStartedAt = null;
+            _playingApplied = false;
             _logger.LogInformation("太鼓トラッカーのファイル監視を停止しました。");
         }
         return Task.CompletedTask;
@@ -143,6 +170,8 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
             ProcessState();
         else if (string.Equals(name, ResultFileName, StringComparison.OrdinalIgnoreCase))
             ProcessResult();
+        else if (string.Equals(name, PlayingFileName, StringComparison.OrdinalIgnoreCase))
+            ProcessPlaying();
     }
 
     /// <summary>
@@ -165,14 +194,19 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
 
                 if (state == StatePlaying)
                 {
-                    // リザルトはこの時点では出ていないので、曲情報は空のままエントリを起こす。
+                    // リザルトはこの時点では出ていない。曲・難易度は playing.json から取る（無ければ空）。
                     // 前のプレイのリザルト待ちが残っていても、新しい待ちで置き換える
                     var startedAt = DateTimeOffset.Now;
                     _awaitingResultSince = startedAt;
+                    _playStartedAt = startedAt;
+                    _playingApplied = false;
 
-                    _logger.LogDebug("太鼓: プレイ開始を検知しました。");
+                    var fields = ReadPlayingFields(dir, startedAt);
+                    _playingApplied = fields is not null;
+
+                    _logger.LogDebug("太鼓: プレイ開始を検知しました（曲情報 {Count} フィールド）。", fields?.Count ?? 0);
                     PlayStarted?.Invoke(this, new PlayStartedEventArgs(
-                        startedAt, new Dictionary<string, string>()));
+                        startedAt, fields ?? new Dictionary<string, string>()));
                 }
             }
             catch (Exception ex)
@@ -240,6 +274,57 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
         }
     }
 
+    /// <summary>
+    /// playing.json の書き換えを検知したときの処理。プレイ開始時に読めなかった（「プレイ中」より後に
+    /// 書かれた）ときだけ、曲・難易度を直近のエントリへマージする（<see cref="PlayResultDetected"/>）。
+    /// </summary>
+    internal void ProcessPlaying()
+    {
+        lock (_gate)
+        {
+            try
+            {
+                var dir = _directory;
+                if (string.IsNullOrEmpty(dir)) return;
+                if (_playingApplied || _lastState != StatePlaying || _playStartedAt is not DateTimeOffset startedAt)
+                    return;
+
+                var fields = ReadPlayingFields(dir, startedAt);
+                if (fields is null) return;
+                _playingApplied = true;
+
+                _logger.LogDebug("太鼓: プレイ開始後に曲情報を検知しました ({Count} フィールド)", fields.Count);
+                PlayResultDetected?.Invoke(this, new PlayResultEventArgs(DateTimeOffset.Now, fields));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "太鼓トラッカーの演奏開始ファイル処理に失敗しました。");
+            }
+        }
+    }
+
+    /// <summary>
+    /// playing.json を読んで曲・難易度のフィールドにする。無い・読めない・前回の残り・曲情報が空なら null。
+    /// time が読めないものは採用しない（前回の残りと見分けられないため。result.json と違い、無くても困らない）。
+    /// </summary>
+    private IReadOnlyDictionary<string, string>? ReadPlayingFields(string dir, DateTimeOffset startedAt)
+    {
+        var json = ReadResultJson(Path.Combine(dir, PlayingFileName));
+        if (json is null) return null;
+
+        if (!TaikoFieldMapper.TryParseTime(json.Time, out var playingTime)
+            || playingTime < startedAt - PlayingTimeSlack)
+        {
+            _logger.LogDebug("太鼓: playing.json ({Time}) はこのプレイのものではないため使いません。", json.Time);
+            return null;
+        }
+
+        // 成績は playing.json には無い（あっても使わない）
+        json.Play = null;
+        var fields = TaikoFieldMapper.Map(json);
+        return fields.Count > 0 ? fields : null;
+    }
+
     private TaikoResultJson? ReadResultJson(string path)
     {
         for (var attempt = 0; attempt < ReadRetries; attempt++)
@@ -253,7 +338,7 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
             catch (DirectoryNotFoundException) { return null; }
             catch (JsonException ex)
             {
-                _logger.LogWarning(ex, "result.json の解析に失敗しました: {Path}", path);
+                _logger.LogWarning(ex, "{File} の解析に失敗しました: {Path}", Path.GetFileName(path), path);
                 return null;
             }
             catch (IOException) when (attempt < ReadRetries - 1)
@@ -261,7 +346,7 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
                 Thread.Sleep(ReadRetryDelayMs);
             }
         }
-        _logger.LogWarning("result.json の読込に失敗しました（ロック継続）: {Path}", path);
+        _logger.LogWarning("{File} の読込に失敗しました（ロック継続）: {Path}", Path.GetFileName(path), path);
         return null;
     }
 
@@ -295,6 +380,8 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
         _directory = directory;
         _lastState = StateIdle;
         _awaitingResultSince = null;
+        _playStartedAt = null;
+        _playingApplied = false;
     }
 
     public async ValueTask DisposeAsync()
