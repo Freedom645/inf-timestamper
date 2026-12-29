@@ -2,8 +2,8 @@ namespace InfTimestamper.Core.Games;
 
 /// <summary>
 /// ゲーム検知の監視対象。
-/// Reflux / popn-lively-tracker / 太鼓トラッカーは外部ツールの出力ディレクトリ（<see cref="Directory"/>）だけ。
-/// 打鍵カウンタはデータ配信 WebSocket（<see cref="Endpoint"/>）だけ。
+/// Reflux / popn-lively-tracker / Dondafolioは外部ツールの出力ディレクトリ（<see cref="Directory"/>）だけ。
+/// 打鍵カウンタは WebSocket の接続先（<see cref="Endpoint"/>）だけ。
 /// SDVX Helper はデータ配信 WebSocket（<see cref="Endpoint"/>）に加えて、
 /// 任意で SDVX Helper のフォルダ（<see cref="Directory"/>。ログ監視に使う）を持つ。
 /// </summary>

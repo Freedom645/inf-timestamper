@@ -44,7 +44,7 @@ public class MainWindowGameSelectionTests
             {
                 [PlaySourceId.Reflux] = reflux,
                 [PlaySourceId.PopnTracker] = popn,
-                [PlaySourceId.TaikoTracker] = taiko,
+                [PlaySourceId.Dondafolio] = taiko,
             },
             ImmediateUiDispatcher.Instance,
             streamConnectionFactory: () => conn,
@@ -215,7 +215,7 @@ public class MainWindowGameSelectionTests
     }
 
     [Fact]
-    public void ChangingGameToTaiko_UsesTaikoTrackerAndTaikoDefaultFormat()
+    public void ChangingGameToTaiko_UsesDondafolioAndTaikoDefaultFormat()
     {
         using var dir = new TempDirectory();
         var f = Build(dir, SettingsWithBothGames());
@@ -223,7 +223,7 @@ public class MainWindowGameSelectionTests
         f.Vm.SelectedGame = GameId.Taiko;
 
         Assert.Equal(AppSettings.DefaultTaikoTimestampFormat, f.Vm.Format);
-        Assert.Equal(PlaySourceId.TaikoTracker, f.Coordinator.Options.PlaySource);
+        Assert.Equal(PlaySourceId.Dondafolio, f.Coordinator.Options.PlaySource);
         Assert.Equal(@"C:\taiko-tracker\out", f.Coordinator.Options.WatchTarget.Directory);
     }
 
@@ -239,7 +239,7 @@ public class MainWindowGameSelectionTests
 
         Assert.Equal(1, f.Vm.TimestampCount);
 
-        // 太鼓トラッカーは「プレイ終了」より先に result.json を書く
+        // Dondafolio は「プレイ終了」より先に result.json を書く
         harness.WriteResult(new TaikoResultJson
         {
             Time = DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss"),
@@ -298,7 +298,7 @@ public class MainWindowGameSelectionTests
             {
                 [PlaySourceId.Reflux] = reflux,
                 [PlaySourceId.PopnTracker] = popn,
-                [PlaySourceId.TaikoTracker] = taiko,
+                [PlaySourceId.Dondafolio] = taiko,
             },
             ImmediateUiDispatcher.Instance,
             streamConnectionFactory: () => conn,

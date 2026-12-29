@@ -43,6 +43,26 @@ public class InfinitasPlaySourceSettingsTests
     }
 
     [Theory]
+    [InlineData(9001, "ws://127.0.0.1:9001/api/v1?topics=screen,play,result")]
+    [InlineData(0, "ws://127.0.0.1:8769/api/v1?topics=screen,play,result")]
+    public void DakenCounterApi_AlwaysWatchesLoopback(int port, string expected)
+    {
+        // データ配信側に別 PC のホストを設定していても、API は同じ PC にしか待ち受けない
+        using var dir = new TempDirectory();
+        var path = Path.Combine(dir.Path, "settings.json");
+        var settings = AppSettings.CreateDefault();
+        settings.Infinitas.PlaySource = PlaySourceIdExtensions.DakenCounterApiSerialized;
+        settings.Infinitas.DakenCounterHost = "192.168.1.10";
+        settings.Infinitas.DakenCounterApiPort = port;
+        new SettingsStore().SaveAtomic(settings, path);
+
+        var loaded = new SettingsStore().Load(path);
+
+        Assert.Equal(PlaySourceId.DakenCounterApi, loaded.PlaySourceFor(GameId.Infinitas));
+        Assert.Equal(WatchTarget.ForEndpoint(expected), loaded.WatchTargetFor(GameId.Infinitas));
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("unknown")]
     [InlineData("REFLUX")]
@@ -57,7 +77,7 @@ public class InfinitasPlaySourceSettingsTests
     [Theory]
     [InlineData(GameId.Popn, PlaySourceId.PopnTracker)]
     [InlineData(GameId.Sdvx, PlaySourceId.SdvxHelper)]
-    [InlineData(GameId.Taiko, PlaySourceId.TaikoTracker)]
+    [InlineData(GameId.Taiko, PlaySourceId.Dondafolio)]
     public void OtherGames_AreNotAffectedByInfinitasSelection(GameId game, PlaySourceId expected)
     {
         var settings = AppSettings.CreateDefault();
@@ -106,5 +126,6 @@ public class InfinitasPlaySourceSettingsTests
         Assert.Equal(@"C:\reflux", loaded.WatchTargetFor(GameId.Infinitas).Directory);
         Assert.Equal(AppSettings.DefaultDakenCounterHost, loaded.Infinitas.DakenCounterHost);
         Assert.Equal(AppSettings.DefaultDakenCounterPort, loaded.Infinitas.DakenCounterPort);
+        Assert.Equal(AppSettings.DefaultDakenCounterApiPort, loaded.Infinitas.DakenCounterApiPort);
     }
 }

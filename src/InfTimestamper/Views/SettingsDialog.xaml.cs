@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Navigation;
 using InfTimestamper.Behaviors;
 using InfTimestamper.ViewModels.Settings;
 
@@ -60,6 +62,19 @@ public partial class SettingsDialog : Window
     {
         if (DataContext is not SettingsDialogViewModel vm) return;
         InsertIdentifier(vm.Taiko, TaikoFormatTextBox);
+    }
+
+    private void OnRequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        e.Handled = true;
+        try
+        {
+            Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"ブラウザを開けませんでした。\n{ex.Message}", "エラー", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private static void InsertIdentifier(GameFormatSettingsViewModel vm, TextBox formatTextBox)

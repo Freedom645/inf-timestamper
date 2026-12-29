@@ -63,7 +63,7 @@ public class TaikoPlayWatcherTests
     [Fact]
     public void ResultBeforePlayEnded_IsAccepted()
     {
-        // 太鼓トラッカーの通常の順序：result.json は「プレイ中」のうちに書かれ、約 5 秒後に「プレイ終了」になる
+        // Dondafolio の通常の順序：result.json は「プレイ中」のうちに書かれ、約 5 秒後に「プレイ終了」になる
         var watcher = new TaikoPlayWatcher();
         var results = new List<PlayResultEventArgs>();
         watcher.PlayResultDetected += (_, e) => results.Add(e);
@@ -105,7 +105,7 @@ public class TaikoPlayWatcherTests
     [Fact]
     public void ResultWithPlayNull_FiresWithSongInfoOnly()
     {
-        // 太鼓トラッカーがこのプレイの成績を取得できなかった（play: null）ときも、曲・難易度だけで記録する
+        // Dondafolio がこのプレイの成績を取得できなかった（play: null）ときも、曲・難易度だけで記録する
         var watcher = new TaikoPlayWatcher();
         PlayResultEventArgs? result = null;
         watcher.PlayResultDetected += (_, e) => result = e;
@@ -295,7 +295,7 @@ public class TaikoPlayWatcherTests
     [Fact]
     public void EnterPlaying_WithPlayingJson_FiresPlayStartedWithSongInfo()
     {
-        // 太鼓トラッカーは state.txt を「プレイ中」にする前に playing.json を書く
+        // Dondafolio は state.txt を「プレイ中」にする前に playing.json を書く
         var watcher = new TaikoPlayWatcher();
         PlayStartedEventArgs? started = null;
         watcher.PlayStarted += (_, e) => started = e;

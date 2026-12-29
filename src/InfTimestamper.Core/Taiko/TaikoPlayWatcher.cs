@@ -7,27 +7,27 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace InfTimestamper.Core.Taiko;
 
 /// <summary>
-/// 太鼓トラッカー（太鼓の達人 ドンダフルフェスティバル用の外部トラッカー）が出力するファイル群を監視し、
+/// Dondafolio（太鼓の達人 ドンダフルフェスティバル用の外部ツール）が出力するファイル群を監視し、
 /// プレイ開始 / プレイリザルトを検知する。
 ///
 /// <c>state.txt</c> の 4 語は pop'n と同じなので、構造は <c>PopnPlayWatcher</c> と同じ
 /// （「プレイ中」突入でプレイ開始を発火してリザルト待ちに入り、<c>result.json</c> 自身の書き換えで
 /// <see cref="PlayResultDetected"/> を発火する）。
 ///
-/// **pop'n と順序が逆になる点に注意**：太鼓トラッカーはプレイの終わりを演奏の終わり際に検知するため、
+/// **pop'n と順序が逆になる点に注意**：Dondafolio はプレイの終わりを演奏の終わり際に検知するため、
 /// <c>result.json</c> は演奏の終わり際（<c>state.txt</c> がまだ「プレイ中」の間）に書かれ、
 /// その約 5 秒後に「プレイ終了」になる。そのため「プレイ中」を離れてもリザルト待ちは解除しない
 /// （リザルトはそのエッジの前にも後にも来うる）。リザルト待ちを打ち切るのは、リザルトを採用したときと
 /// 次の「プレイ中」突入（新しい待ちで置き換える）のときだけ。
 /// 読み込み中は <c>state.txt</c> が書き換えられない（直前の状態を保つ）ので、ロードを挟んでも誤検知しない。
 ///
-/// **曲情報はプレイ開始の時点でも取れる。** 太鼓トラッカーは演奏の始めに <c>playing.json</c>
-/// （遊び始めた曲と難易度。<c>result.json</c> と同じ形で成績だけ無い）を、<c>state.txt</c> が
+/// **曲情報はプレイ開始の時点でも取れる。** Dondafolio は演奏の始めに <c>playing.json</c>
+/// （遊び始めた曲。難易度は分かる場合だけ。<c>result.json</c> と同じ形で成績だけ無い）を、<c>state.txt</c> が
 /// 「プレイ中」になるより先に書く。「プレイ中」突入でこれを読み、<see cref="PlayStarted"/> の Fields に
 /// 載せる。途中でやめたプレイ（「曲を最初から」「選曲にもどる」）は <c>result.json</c> が書かれないので、
 /// 曲名を残す手段はこれしかない。まれに <c>playing.json</c> が「プレイ中」より後に書かれたときは、
 /// その書き換えを <see cref="PlayResultDetected"/> として直近のエントリへマージする。
-/// 古い版の太鼓トラッカー（<c>playing.json</c> を書かない）では従来どおり Fields は空。
+/// <c>playing.json</c> を書かないツールでは従来どおり Fields は空。
 /// 書き出しは <c>.tmp</c> → 置き換えのアトミック方式なので中途半端な内容は読まれない。
 /// </summary>
 public sealed class TaikoPlayWatcher : IPlayWatcher
@@ -47,13 +47,13 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
     /// <summary>
     /// <c>result.json</c> の <c>time</c> がプレイ開始より前なら前回のリザルトとみなして捨てる。
     /// time は秒精度なので、丸めで 1 秒手前に出るぶんだけ猶予を持たせる。
-    /// 太鼓トラッカーの time はプレイの終わりの検知時刻なので、正常ならプレイ開始より十分後になる。
+    /// Dondafolio の time はプレイの終わりの検知時刻なので、正常ならプレイ開始より十分後になる。
     /// </summary>
     private static readonly TimeSpan ResultTimeSlack = TimeSpan.FromSeconds(1);
 
     /// <summary>
     /// <c>playing.json</c> の <c>time</c> がプレイ開始よりこれ以上前なら前回の残りとみなす。
-    /// 太鼓トラッカーは <c>playing.json</c> を <c>state.txt</c> より先に書くので、正常でも time は
+    /// Dondafolio は <c>playing.json</c> を <c>state.txt</c> より先に書くので、正常でも time は
     /// プレイ開始（こちらが「プレイ中」を見た時刻）の少し前になる。秒の切り捨てと監視の遅れのぶんの猶予。
     /// 前回のプレイの <c>playing.json</c> は少なくとも選曲と読み込みのぶん古い。
     /// </summary>
@@ -98,11 +98,16 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
         Start(target.Directory ?? string.Empty);
     }
 
-    /// <summary>太鼓トラッカーの出力ディレクトリを指定して監視を開始する。</summary>
+    /// <summary>
+    /// 設定で選んだフォルダを指定して監視を開始する。Dondafolio のアプリのフォルダなら中の <c>data</c> を監視する。
+    /// </summary>
     public void Start(string directory)
     {
         if (string.IsNullOrWhiteSpace(directory))
-            throw new ArgumentException("太鼓トラッカーの出力ディレクトリが指定されていません。", nameof(directory));
+            throw new ArgumentException("Dondafolio の出力ディレクトリが指定されていません。", nameof(directory));
+
+        var resolved = DondafolioDirectory.Resolve(directory);
+        directory = resolved.Path;
 
         lock (_gate)
         {
@@ -112,8 +117,8 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
 
             if (!Directory.Exists(directory))
             {
-                _logger.LogWarning("太鼓トラッカーの出力ディレクトリが存在しません: {Directory}", directory);
-                throw new DirectoryNotFoundException($"太鼓トラッカーの出力ディレクトリが存在しません: {directory}");
+                _logger.LogWarning("Dondafolio の出力ディレクトリが存在しません: {Directory}", directory);
+                throw new DirectoryNotFoundException($"Dondafolio の出力ディレクトリが存在しません: {directory}");
             }
 
             _directory = directory;
@@ -135,7 +140,9 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
             watcher.EnableRaisingEvents = true;
             _watcher = watcher;
 
-            _logger.LogInformation("太鼓トラッカーのファイル監視を開始します: {Directory}", directory);
+            _logger.LogInformation("Dondafolio のファイル監視を開始します: {Directory}", directory);
+            if (!resolved.IsRecognized)
+                _logger.LogWarning("監視するフォルダに state.txt / result.json がまだありません。Dondafolio の保存先フォルダか確認してください: {Directory}", directory);
         }
     }
 
@@ -154,7 +161,7 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
             _awaitingResultSince = null;
             _playStartedAt = null;
             _playingApplied = false;
-            _logger.LogInformation("太鼓トラッカーのファイル監視を停止しました。");
+            _logger.LogInformation("Dondafolio のファイル監視を停止しました。");
         }
         return Task.CompletedTask;
     }
@@ -211,7 +218,7 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "太鼓トラッカーの状態ファイル処理に失敗しました。");
+                _logger.LogError(ex, "Dondafolio の状態ファイル処理に失敗しました。");
             }
             finally
             {
@@ -222,7 +229,7 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
 
     /// <summary>
     /// result.json の書き換えを検知したときの処理。プレイ開始後に書かれたものだけを採用する。
-    /// state.txt がまだ「プレイ中」か、もう「プレイ終了」かは問わない（太鼓トラッカーは先に result.json を書く）。
+    /// state.txt がまだ「プレイ中」か、もう「プレイ終了」かは問わない（Dondafolio は先に result.json を書く）。
     /// </summary>
     internal void ProcessResult()
     {
@@ -261,7 +268,7 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
                 if (json.Play is null)
                 {
                     _logger.LogInformation(
-                        "太鼓: 太鼓トラッカーがこのプレイの成績を取得できなかったリザルトです。スコア・王冠・不可数は空にします。");
+                        "太鼓: Dondafolio がこのプレイの成績を取得できなかったリザルトです。スコア・王冠・不可数は空にします。");
                 }
 
                 _logger.LogDebug("太鼓: プレイリザルトを検知 ({Count} フィールド)", fields.Count);
@@ -269,7 +276,7 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "太鼓トラッカーのリザルトファイル処理に失敗しました。");
+                _logger.LogError(ex, "Dondafolio のリザルトファイル処理に失敗しました。");
             }
         }
     }
@@ -298,7 +305,7 @@ public sealed class TaikoPlayWatcher : IPlayWatcher
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "太鼓トラッカーの演奏開始ファイル処理に失敗しました。");
+                _logger.LogError(ex, "Dondafolio の演奏開始ファイル処理に失敗しました。");
             }
         }
     }

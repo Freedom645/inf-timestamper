@@ -140,7 +140,9 @@
                         <RadioButton GroupName="InfinitasPlaySource" Content="Reflux"
                                      IsChecked="{Binding Infinitas.IsRefluxSource}" Margin="0,0,16,0" />
                         <RadioButton GroupName="InfinitasPlaySource" Content="打鍵カウンタ"
-                                     IsChecked="{Binding Infinitas.IsDakenCounterSource}" />
+                                     IsChecked="{Binding Infinitas.IsDakenCounterSource}" Margin="0,0,16,0" />
+                        <RadioButton GroupName="InfinitasPlaySource" Content="打鍵カウンタ（ローカルAPI）"
+                                     IsChecked="{Binding Infinitas.IsDakenCounterApiSource}" />
                     </StackPanel>
 
                     <!-- Reflux -->
@@ -192,6 +194,20 @@
                         <TextBlock Text="打鍵カウンタを別PCで動かしている場合は、そのPCのIPアドレスを指定できます。既定のポート 8767 は SDVX Helper と同じなので、両方を常駐させる場合はどちらかのポートを変更してください。"
                                    Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0" />
                         <TextBlock Text="打鍵カウンタはプレイ開始を直接知らせないため、プレイが終わった時点で開始時刻をさかのぼって記録します（リストへの追加はプレイ終了時になります）。クイックリトライも 1 回ずつ記録されます。"
+                                   Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    </StackPanel>
+
+                    <!-- 打鍵カウンタ（ローカル API） -->
+                    <StackPanel Visibility="{Binding Infinitas.IsDakenCounterApiSource, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="打鍵カウンタの API ポート" FontWeight="Bold" Margin="0,12,0,4" />
+                        <TextBox Width="80" HorizontalAlignment="Left"
+                                 Text="{Binding Infinitas.DakenCounterApiPort, UpdateSourceTrigger=PropertyChanged}"
+                                 Background="{Binding Infinitas.IsDakenCounterApiPortValid, Converter={StaticResource ValidityToBrush}}"
+                                 ToolTip="打鍵カウンタの設定にある「APIポート」と同じ値を指定してください（既定 8769）"
+                                 Padding="4" />
+                        <TextBlock Text="打鍵カウンタ 3.10.1 以降が必要です。打鍵カウンタの「ファイル」→「基本設定」で「ローカルAPIを有効にする」にチェックを入れてください（既定では無効です）。"
+                                   Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        <TextBlock Text="プレイ画面に入った時点でリストに追加されます。クイックリトライも 1 回ずつ記録されます。この API は同じPCからしか接続できないため、打鍵カウンタを別PCで動かしている場合は「打鍵カウンタ」を選んでください。"
                                    Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0" />
                     </StackPanel>
                 </StackPanel>
@@ -342,7 +358,7 @@
                                    FontFamily="Consolas, Cascadia Mono" />
                     </Border>
 
-                    <TextBlock Text="太鼓トラッカー出力ディレクトリ" FontWeight="Bold" Margin="0,12,0,4" />
+                    <TextBlock Text="Dondafolio のフォルダ" FontWeight="Bold" Margin="0,12,0,4" />
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -354,8 +370,18 @@
                         <Button Grid.Column="1" Content="参照..." Width="80" Margin="6,0,0,0"
                                 Command="{Binding Taiko.BrowseWatchDirectoryCommand}" />
                     </Grid>
-                    <TextBlock Text="太鼓トラッカーが state.txt / result.json を出力するフォルダを指定します。トラッカーは別途起動しておく必要があります。成績はプレイの終わり際に記録されます。"
-                               Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Visibility="{Binding Taiko.HasWatchDirectory, Converter={StaticResource BoolToVisibility}}">
+                        <Run Text="監視するフォルダ: " /><Run Text="{Binding Taiko.ResolvedWatchDirectory, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Text="Dondafolio の保存先フォルダ（はじめは、アプリのフォルダの中の data）を選んでください。まだ一度も監視を始めていない場合は、このままで構いません。"
+                               Foreground="DarkOrange" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Visibility="{Binding Taiko.ShowDirectoryWarning, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0">
+                        <Hyperlink NavigateUri="https://github.com/Freedom645/Dondafolio"
+                                   RequestNavigate="OnRequestNavigate">Dondafolio</Hyperlink>
+                        <Run Text="のフォルダか、その保存先フォルダを指定します。遊ぶ前に Dondafolio で「開始」を押しておいてください。同じ形の state.txt / result.json を書き出すツールなら、ほかのものでも使えます。" />
+                    </TextBlock>
                 </StackPanel>
             </TabItem>
         </TabControl>

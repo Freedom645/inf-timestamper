@@ -178,9 +178,10 @@ public static class GameCatalog
     public static string WatcherToolName(PlaySourceId source) => source switch
     {
         PlaySourceId.DakenCounter => "打鍵カウンタ",
+        PlaySourceId.DakenCounterApi => "打鍵カウンタ（ローカル API）",
         PlaySourceId.PopnTracker => "popn-lively-tracker",
         PlaySourceId.SdvxHelper => "SDVX Helper",
-        PlaySourceId.TaikoTracker => "太鼓トラッカー",
+        PlaySourceId.Dondafolio => "Dondafolio",
         _ => "Reflux",
     };
 
@@ -194,8 +195,8 @@ public static class GameCatalog
     };
 
     private static readonly IReadOnlyList<PlaySourceId> InfinitasSources =
-        new[] { PlaySourceId.Reflux, PlaySourceId.DakenCounter };
+        new[] { PlaySourceId.Reflux, PlaySourceId.DakenCounter, PlaySourceId.DakenCounterApi };
     private static readonly IReadOnlyList<PlaySourceId> PopnSources = new[] { PlaySourceId.PopnTracker };
     private static readonly IReadOnlyList<PlaySourceId> SdvxSources = new[] { PlaySourceId.SdvxHelper };
-    private static readonly IReadOnlyList<PlaySourceId> TaikoSources = new[] { PlaySourceId.TaikoTracker };
+    private static readonly IReadOnlyList<PlaySourceId> TaikoSources = new[] { PlaySourceId.Dondafolio };
 }

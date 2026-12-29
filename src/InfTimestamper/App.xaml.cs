@@ -118,12 +118,14 @@ public partial class App : Application
                 services.AddSingleton<IUiDispatcher, WpfDispatcher>();
 
                 // ゲームのプレイ検知は外部ツールの出力を読んで行う（OBS は配信開始/終了検知に限定）。
-                // Reflux / popn-lively-tracker / 太鼓トラッカーはファイル監視、打鍵カウンタ / SDVX Helper は WebSocket 購読。
-                // INFINITAS は Reflux と打鍵カウンタのどちらを使うかを設定で選ぶ
+                // Reflux / popn-lively-tracker / Dondafolio はファイル監視、打鍵カウンタ / SDVX Helper は WebSocket 購読。
+                // INFINITAS は Reflux / 打鍵カウンタのデータ配信 / 打鍵カウンタのローカル API のどれを使うかを設定で選ぶ
                 services.AddSingleton<RefluxPlayWatcher>(sp => new RefluxPlayWatcher(
                     sp.GetRequiredService<ILogger<RefluxPlayWatcher>>()));
                 services.AddSingleton<DakenCounterPlayWatcher>(sp => new DakenCounterPlayWatcher(
                     sp.GetRequiredService<ILogger<DakenCounterPlayWatcher>>()));
+                services.AddSingleton<DakenCounterApiPlayWatcher>(sp => new DakenCounterApiPlayWatcher(
+                    sp.GetRequiredService<ILogger<DakenCounterApiPlayWatcher>>()));
                 services.AddSingleton<PopnPlayWatcher>(sp => new PopnPlayWatcher(
                     sp.GetRequiredService<ILogger<PopnPlayWatcher>>()));
                 services.AddSingleton<SdvxHelperPlayWatcher>(sp => new SdvxHelperPlayWatcher(
@@ -135,9 +137,10 @@ public partial class App : Application
                     {
                         [PlaySourceId.Reflux] = sp.GetRequiredService<RefluxPlayWatcher>(),
                         [PlaySourceId.DakenCounter] = sp.GetRequiredService<DakenCounterPlayWatcher>(),
+                        [PlaySourceId.DakenCounterApi] = sp.GetRequiredService<DakenCounterApiPlayWatcher>(),
                         [PlaySourceId.PopnTracker] = sp.GetRequiredService<PopnPlayWatcher>(),
                         [PlaySourceId.SdvxHelper] = sp.GetRequiredService<SdvxHelperPlayWatcher>(),
-                        [PlaySourceId.TaikoTracker] = sp.GetRequiredService<TaikoPlayWatcher>(),
+                        [PlaySourceId.Dondafolio] = sp.GetRequiredService<TaikoPlayWatcher>(),
                     });
                 services.AddSingleton<RecordingCoordinator>(sp => new RecordingCoordinator(
                     sp.GetRequiredService<AppStateMachine>(),

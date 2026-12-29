@@ -110,6 +110,27 @@ public class InfinitasSettingsViewModelTests
     }
 
     [Fact]
+    public void SelectingDakenCounterApi_SwitchesRadioButtonsAndModel()
+    {
+        var vm = Make();
+        var changes = new List<string?>();
+        vm.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+
+        vm.IsDakenCounterApiSource = true;
+        vm.DakenCounterApiPort = 9001;
+
+        Assert.False(vm.IsRefluxSource);
+        Assert.False(vm.IsDakenCounterSource);
+        Assert.Contains(nameof(InfinitasSettingsViewModel.IsDakenCounterApiSource), changes);
+        Assert.Equal(PlaySourceIdExtensions.DakenCounterApiSerialized, vm.ToModel().PlaySource);
+        Assert.Equal(9001, vm.ToModel().DakenCounterApiPort);
+
+        Assert.True(vm.IsDakenCounterApiPortValid);
+        vm.DakenCounterApiPort = 65536;
+        Assert.False(vm.IsDakenCounterApiPortValid);
+    }
+
+    [Fact]
     public void ToModel_KeepsSettingsOfTheUnselectedSource()
     {
         // 検知元を切り替えても、選んでいない側の設定は消さない（戻したときに入れ直さなくて済むように）

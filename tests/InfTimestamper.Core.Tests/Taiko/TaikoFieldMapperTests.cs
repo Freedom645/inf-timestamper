@@ -1,4 +1,5 @@
 using System.Text.Json;
+using InfTimestamper.Core.Games;
 using InfTimestamper.Core.Taiko;
 using InfTimestamper.Core.Tests.TestHelpers;
 
@@ -100,7 +101,7 @@ public class TaikoFieldMapperTests
     [Fact]
     public void Map_PlayNull_KeepsSongInfoButOmitsPlayResult()
     {
-        // 太鼓トラッカーが成績を取得できなかったプレイは play が null。
+        // Dondafolio が成績を取得できなかったプレイは play が null。
         // トップレベルの score は自己ベスト側の値で埋められることがあるので使わない。
         var json = JsonSerializer.Deserialize<TaikoResultJson>("""
             {
@@ -195,8 +196,34 @@ public class TaikoFieldMapperTests
         Assert.False(TaikoFieldMapper.TryParseTime(raw, out _));
     }
 
+    /// <summary>Dondafolio の docs/file-output.md にある result.json の例（uid は常に null）。</summary>
+    [Fact]
+    public void Map_DondafolioDocumentedExample()
+    {
+        var json = JsonSerializer.Deserialize<TaikoResultJson>("""
+            {
+              "stamp": "20260102-030405", "time": "2026-01-02 03:04:05", "uid": null,
+              "music": {"uid": null, "id": null, "title": "曲名", "subtitle": null, "star": null},
+              "course": 2, "course_name": "むずかしい",
+              "play": {"score": 700000, "good": 200, "ok": 50, "bad": 10, "combo": 120, "renda": 60, "crown": 2},
+              "score": 700000, "crown": 2, "crown_name": "クリア", "new_best": true, "new_crown": true,
+              "score_type": "通常", "support": false, "auto": false
+            }
+            """)!;
+
+        Assert.Equal(new Dictionary<string, string>
+        {
+            [FieldKeys.Title] = "曲名",
+            [FieldKeys.DiffLong] = "むずかしい",
+            [FieldKeys.DiffShort] = "HARD",
+            [FieldKeys.Score] = "700000",
+            [FieldKeys.Crown] = "クリア",
+            [FieldKeys.Bad] = "10",
+        }, TaikoFieldMapper.Map(json));
+    }
+
     /// <summary>
-    /// 実機太鼓トラッカーの出力サンプル（docs/sample/taiko-tracker/result.json）をそのまま通し、
+    /// 実機の出力サンプル（現行の Dondafolio とは uid などの欄が違う版。docs/sample/taiko-tracker/result.json）をそのまま通し、
     /// 全識別子が期待どおり展開されることを確認する。
     /// </summary>
     [Fact]

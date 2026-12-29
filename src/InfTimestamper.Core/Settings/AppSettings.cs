@@ -31,6 +31,9 @@ public sealed class AppSettings
     /// 両方を常駐させる場合はどちらかのポートを変える必要がある。
     /// </summary>
     public const int DefaultDakenCounterPort = 8767;
+
+    /// <summary>打鍵カウンタの開発者向けローカル API の既定ポート（打鍵カウンタ側の「APIポート」）。</summary>
+    public const int DefaultDakenCounterApiPort = 8769;
     public const string DefaultStreamStartRowLabel = "配信開始";
 
     [JsonPropertyOrder(0)]
@@ -74,6 +77,7 @@ public sealed class AppSettings
             RefluxDirectory = string.Empty,
             DakenCounterHost = DefaultDakenCounterHost,
             DakenCounterPort = DefaultDakenCounterPort,
+            DakenCounterApiPort = DefaultDakenCounterApiPort,
         },
         Popn = new PopnSettings
         {
@@ -111,31 +115,33 @@ public sealed class AppSettings
     }
 
     /// <summary>
-    /// ゲームのプレイ検知に使う取得元。INFINITAS だけ設定で Reflux / 打鍵カウンタを選べる（既定は Reflux）。
+    /// ゲームのプレイ検知に使う取得元。INFINITAS だけ設定で Reflux / 打鍵カウンタ（データ配信 / ローカル API）を選べる（既定は Reflux）。
     /// </summary>
     public PlaySourceId PlaySourceFor(GameId game) => game switch
     {
         GameId.Popn => PlaySourceId.PopnTracker,
         GameId.Sdvx => PlaySourceId.SdvxHelper,
-        GameId.Taiko => PlaySourceId.TaikoTracker,
+        GameId.Taiko => PlaySourceId.Dondafolio,
         _ => PlaySourceIdExtensions.ParseInfinitasSource(Infinitas?.PlaySource),
     };
 
     /// <summary>
-    /// ゲーム検知の監視対象。Reflux / popn-lively-tracker / 太鼓トラッカーは出力ディレクトリ、
-    /// 打鍵カウンタはデータ配信 WebSocket の接続先、SDVX Helper はデータ配信 WebSocket の接続先 +
+    /// ゲーム検知の監視対象。Reflux / popn-lively-tracker / Dondafolio は出力ディレクトリ、
+    /// 打鍵カウンタは WebSocket の接続先、SDVX Helper はデータ配信 WebSocket の接続先 +
     /// 任意で SDVX Helper のフォルダ。未設定なら <see cref="WatchTarget.Empty"/>（検知しない）。
     /// </summary>
     public WatchTarget WatchTargetFor(GameId game) => PlaySourceFor(game) switch
     {
         PlaySourceId.PopnTracker => WatchTarget.ForDirectory(Popn?.TrackerDirectory),
-        PlaySourceId.TaikoTracker => WatchTarget.ForDirectory(Taiko?.TrackerDirectory),
+        PlaySourceId.Dondafolio => WatchTarget.ForDirectory(Taiko?.TrackerDirectory),
         PlaySourceId.SdvxHelper => Sdvx is null
             ? WatchTarget.Empty
             : WatchTarget.ForEndpoint(SdvxHelperEndpoint(Sdvx.HelperHost, Sdvx.HelperPort), Sdvx.HelperDirectory),
         PlaySourceId.DakenCounter => Infinitas is null
             ? WatchTarget.Empty
             : WatchTarget.ForEndpoint(DakenCounterEndpoint(Infinitas.DakenCounterHost, Infinitas.DakenCounterPort)),
+        PlaySourceId.DakenCounterApi => WatchTarget.ForEndpoint(
+            DakenCounterApiEndpoint(Infinitas?.DakenCounterApiPort ?? 0)),
         _ => WatchTarget.ForDirectory(Infinitas?.RefluxDirectory),
     };
 
@@ -146,6 +152,13 @@ public sealed class AppSettings
     /// <summary>打鍵カウンタのデータ配信 WebSocket の接続先。ホスト未設定なら既定ホスト、ポート未設定なら既定ポート。</summary>
     public static string DakenCounterEndpoint(string? host, int port)
         => $"ws://{(string.IsNullOrWhiteSpace(host) ? DefaultDakenCounterHost : host.Trim())}:{(port == 0 ? DefaultDakenCounterPort : port)}";
+
+    /// <summary>
+    /// 打鍵カウンタの開発者向けローカル API の接続先。API は IPv4 ループバックにしか待ち受けないのでホストは固定。
+    /// ポート未設定なら既定ポート。
+    /// </summary>
+    public static string DakenCounterApiEndpoint(int port)
+        => $"ws://127.0.0.1:{(port == 0 ? DefaultDakenCounterApiPort : port)}/api/v1?topics=screen,play,result";
 
     /// <summary>永続化された選択ゲームを解釈する。未知の値・欠損時は INFINITAS。</summary>
     public GameId ResolveSelectedGame()
@@ -218,7 +231,7 @@ public sealed class InfinitasSettings
     public string RefluxDirectory { get; set; } = string.Empty;
 
     /// <summary>
-    /// プレイ検知の取得元（<c>reflux</c> / <c>daken_counter</c>）。未知の値・欠損時は Reflux。
+    /// プレイ検知の取得元（<c>reflux</c> / <c>daken_counter</c> / <c>daken_counter_api</c>）。未知の値・欠損時は Reflux。
     /// v1.2.0 以前の settings.json には無いので、そのまま読めば従来どおり Reflux になる。
     /// </summary>
     [JsonPropertyOrder(2)]
@@ -234,6 +247,10 @@ public sealed class InfinitasSettings
     /// <summary>打鍵カウンタのデータ配信ポート（打鍵カウンタ側の <c>websocket_data_port</c>）。</summary>
     [JsonPropertyOrder(4)]
     public int DakenCounterPort { get; set; } = AppSettings.DefaultDakenCounterPort;
+
+    /// <summary>打鍵カウンタの開発者向けローカル API のポート（打鍵カウンタ側の「APIポート」）。</summary>
+    [JsonPropertyOrder(5)]
+    public int DakenCounterApiPort { get; set; } = AppSettings.DefaultDakenCounterApiPort;
 }
 
 public sealed class PopnSettings
@@ -277,7 +294,10 @@ public sealed class TaikoSettings
     [JsonPropertyOrder(0)]
     public string TimestampFormat { get; set; } = AppSettings.DefaultTaikoTimestampFormat;
 
-    /// <summary>太鼓トラッカーの出力ディレクトリ（state.txt / result.json を含む）。</summary>
+    /// <summary>
+    /// 設定で選んだ Dondafolio のフォルダ。選んだものをそのまま持ち、実際に監視するフォルダは
+    /// <c>DondafolioDirectory.Resolve</c> で監視の開始時に決める。
+    /// </summary>
     [JsonPropertyOrder(1)]
     public string TrackerDirectory { get; set; } = string.Empty;
 }

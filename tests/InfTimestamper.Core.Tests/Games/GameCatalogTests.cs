@@ -164,9 +164,10 @@ public class GameCatalogTests
     public void PlaySources_InfinitasDefaultsToReflux()
     {
         // 既定は従来どおり Reflux。打鍵カウンタは設定で選んだときだけ使う（issue #13）
-        Assert.Equal(new[] { PlaySourceId.Reflux, PlaySourceId.DakenCounter }, GameCatalog.PlaySources(GameId.Infinitas));
+        Assert.Equal(new[] { PlaySourceId.Reflux, PlaySourceId.DakenCounter, PlaySourceId.DakenCounterApi },
+            GameCatalog.PlaySources(GameId.Infinitas));
         Assert.Equal(new[] { PlaySourceId.PopnTracker }, GameCatalog.PlaySources(GameId.Popn));
         Assert.Equal(new[] { PlaySourceId.SdvxHelper }, GameCatalog.PlaySources(GameId.Sdvx));
-        Assert.Equal(new[] { PlaySourceId.TaikoTracker }, GameCatalog.PlaySources(GameId.Taiko));
+        Assert.Equal(new[] { PlaySourceId.Dondafolio }, GameCatalog.PlaySources(GameId.Taiko));
     }
 }

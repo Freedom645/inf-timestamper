@@ -27,7 +27,7 @@ dotnet publish src/InfTimestamper/InfTimestamper.csproj -c Release -r win-x64 --
 
 ゲーム抽象化は Phase 9 で `Core/Games/` に抽出済み。**ゲームを増やすときに触るのは 4 箇所**：`Models/GameId`（enum + シリアライズ表記）／`Games/GameCatalog`（表示名・識別子リスト・プレビューデータ・検知元の一覧）／新しい `Games/PlaySourceId` の値と `IPlayWatcher` 実装（+ 対応する FieldMapper）／設定ダイアログのタブと `AppSettings` のゲーム別セクション。
 
-**ゲームとプレイ検知の取得元（`PlaySourceId`：`Reflux` / `DakenCounter` / `PopnTracker` / `SdvxHelper` / `TaikoTracker`）は別物**（issue #13）。INFINITAS だけ Reflux と打鍵カウンタを設定で選べる（既定 Reflux）。`AppSettings.PlaySourceFor(GameId)` が取得元を、`AppSettings.WatchTargetFor(GameId)` が監視対象を決め、`RecordingCoordinator` は `IReadOnlyDictionary<PlaySourceId, IPlayWatcher>` から `Options.PlaySource` でウォッチャーを選ぶ。ウォッチャー名（ログ・設定画面）は `GameCatalog.WatcherToolName(PlaySourceId)`。
+**ゲームとプレイ検知の取得元（`PlaySourceId`：`Reflux` / `DakenCounter` / `DakenCounterApi` / `PopnTracker` / `SdvxHelper` / `Dondafolio`）は別物**（issue #13）。INFINITAS だけ Reflux / 打鍵カウンタのデータ配信 / 打鍵カウンタのローカル API を設定で選べる（既定 Reflux）。`AppSettings.PlaySourceFor(GameId)` が取得元を、`AppSettings.WatchTargetFor(GameId)` が監視対象を決め、`RecordingCoordinator` は `IReadOnlyDictionary<PlaySourceId, IPlayWatcher>` から `Options.PlaySource` でウォッチャーを選ぶ。ウォッチャー名（ログ・設定画面）は `GameCatalog.WatcherToolName(PlaySourceId)`。
 
 `IPlayWatcher.Start(WatchTarget target)` の `WatchTarget` は `Directory` / `Endpoint` を持つレコード。ファイル監視系は `Directory`（出力ディレクトリ）だけ、打鍵カウンタは `Endpoint`（`ws://host:port`）だけ、SDVX は `Endpoint` + 任意で `Directory`（SDVX Helper のフォルダ。ログ監視用）。WebSocket の接続・受信・バックオフ再接続は `Net/WebSocketSubscription` で打鍵カウンタと SDVX が共有している（同じ作者・同じ配信サーバ実装のため）。
 
@@ -101,6 +101,14 @@ INFINITAS のプレイ開始とプレイデータは、**Reflux が出力する�
 
 マッピングは `DakenCounterFieldMapper` に集約し、表記は Reflux に揃えた。`history_cursong` の曲名キーは `music`（`today_updates` は `title`）。`$dj_level` は送られてこないので EX スコア / (ノーツ数 × 2) の 9 分割で求める。`$miss_count` は `bp` だが、**途中落ち・途中終了（`dead`）のプレイでは欠損扱い**にする（打鍵カウンタが残りノーツを POOR に足し込むので 700 や 1000 といった値になる。ゲーム側も `-` 表示）。完走した FAILED は記録する。当初は Reflux に合わせてそのまま出していたが、α.1 の実機確認を受けたユーザ判断で変えた。**`pre_*` / `best_*` は自己ベスト側の値なので取り込まない。**
 
+#### INFINITAS（打鍵カウンタのローカル API。v3.10.1 以降）
+
+`DakenCounterApiPlayWatcher` が `ws://127.0.0.1:8769/api/v1` を購読する。データ配信側と一長一短（こちらはプレイ開始がその場で分かり `play_id` でリザルトを紐づけられるが、**同じ PC 限定**で打鍵カウンタ側の有効化が要る）なので、置き換えずに併存させている。仕様は上流の `docs/developer-api.md`、規則は要件.md。
+
+- **`play_id` が変わっただけではプレイ開始にしない。** 上流は画面判定がプレイ中に一瞬 `init` へ落ちて戻っただけでも新しい `play_id` を振る。最初の有効な判定数を待ち、直前のプレイの累積判定数から続いていれば同じプレイとして扱う
+- `MainWindowViewModel` はリザルトを末尾のエントリにマージするので、最後のプレイ以外のリザルト（保存の再試行で遅れて確定したもの）は捨てる
+- **実機では未確認。** `docs/sample/daken-counter/api-simulated.jsonl` は上流の `DeveloperApiState` を動かして作ったもの
+
 #### pop'n music（popn-lively-tracker ファイル監視）
 
 `PopnPlayWatcher` が `state.txt` と `result.json` の**両方**を監視する（`Core/Popn/`）。入力仕様は `popn-lively-tracker` の `docs/file-output.md`（互換契約）。
@@ -114,13 +122,13 @@ INFINITAS のプレイ開始とプレイデータは、**Reflux が出力する�
 
 マッピングは `PopnFieldMapper` に集約。**`record` セクションと `previous_best` / `new_record` / `previous_medal` / `new_medal` は自己ベスト側の値でこのプレイの成績ではないため、意図的に取り込んでいない**（`rank` / `medal` / `score` がこのプレイの値）。譜面が特定できなかったプレイ（`music` が `null`）は曲情報だけを欠損扱いにし、成績側は実測値として記録する。
 
-#### 太鼓の達人（太鼓トラッカーファイル監視）
+#### 太鼓の達人（Dondafolio ファイル監視）
 
-`TaikoPlayWatcher` が `state.txt` と `result.json` の両方を監視する（`Core/Taiko/`）。入力は外部の太鼓トラッカーが出力するファイル（実出力サンプルは `docs/sample/taiko-tracker/`）。`state.txt` の 4 語は pop'n と同じで、構造も `PopnPlayWatcher` と同じ（`プレイ中` 突入で `PlayStarted` + リザルト待ち、`result.json` 自身の書き換えで `PlayResultDetected`、`time` がプレイ開始 − 1 秒より前なら棄却、待ちでないときの変化は無視）。
+`TaikoPlayWatcher` が `state.txt` と `result.json` の両方を監視する（`Core/Taiko/`）。入力は [Dondafolio](https://github.com/Freedom645/Dondafolio) が出力するファイル（仕様は同リポジトリの `docs/file-output.md`。サンプル `docs/sample/taiko-tracker/` は現行と `uid` などの欄が違う版のもの）。選んだフォルダがアプリのフォルダなら中の `data` を監視する（`DondafolioDirectory`。監視の開始時に解決し、設定には選んだフォルダを残す。issue #15）。`state.txt` の 4 語は pop'n と同じで、構造も `PopnPlayWatcher` と同じ（`プレイ中` 突入で `PlayStarted` + リザルト待ち、`result.json` 自身の書き換えで `PlayResultDetected`、`time` がプレイ開始 − 1 秒より前なら棄却、待ちでないときの変化は無視）。
 
-**pop'n と順序が逆になる一点**：太鼓トラッカーはプレイの終わりを演奏の終わり際に検知するので、**`result.json` は `state.txt` が `プレイ終了` になる約 5 秒前（まだ `プレイ中` の間）に書かれる**。そのため `プレイ中` 離脱ではリザルト待ちを解除しない（リザルトはその前にも後にも来うる）。次の `プレイ中` 突入で待ちを置き換える。
+**pop'n と順序が逆になる一点**：Dondafolio はプレイの終わりを演奏の終わり際に検知するので、**`result.json` は `state.txt` が `プレイ終了` になる約 5 秒前（まだ `プレイ中` の間）に書かれる**。そのため `プレイ中` 離脱ではリザルト待ちを解除しない（リザルトはその前にも後にも来うる）。次の `プレイ中` 突入で待ちを置き換える。
 
-マッピングは `TaikoFieldMapper` に集約。成績は `play`（このプレイ）からだけ取る。**`play` は太鼓トラッカーが成績を取得できなかったとき `null` になり、そのときトップレベルの `score` は自己ベストの値で埋められることがある**ので、トップレベルの `score` / `crown` と `best_before` / `best_after` / `new_best` 等の自己ベスト側は取り込まない。`play` が `null` なら曲情報（`$title` / `$level`（★）/ `$diff_*`）だけを記録する。
+マッピングは `TaikoFieldMapper` に集約。成績は `play`（このプレイ）からだけ取る。**`play` は Dondafolio が成績を取得できなかったとき `null` になり、そのときトップレベルの `score` は自己ベストの値で埋められることがある**ので、トップレベルの `score` / `crown` と `best_before` / `best_after` / `new_best` 等の自己ベスト側は取り込まない。`play` が `null` なら曲情報（`$title` / `$level`（★）/ `$diff_*`）だけを記録する。
 
 #### SOUND VOLTEX（SDVX Helper の WebSocket 購読）
 
@@ -209,8 +217,8 @@ inf-timestamper/
 | `Games/` | ゲーム抽象化。`FieldKeys`（識別子キーの正本）/ `FieldLabels`（識別子の論理名）/ `GameCatalog`（ゲーム別メタデータ）/ `PlaySourceId`（検知元）/ `IPlayWatcher` / `WatchTarget` / `PlayEvents` |
 | `Reflux/` | INFINITAS のゲーム検知。`RefluxPlayWatcher` / `RefluxLatestJson` / `RefluxFieldMapper` |
 | `Popn/` | pop'n music のゲーム検知。`PopnPlayWatcher` / `PopnResultJson` / `PopnFieldMapper` |
-| `Taiko/` | 太鼓の達人のゲーム検知（太鼓トラッカー）。`TaikoPlayWatcher` / `TaikoResultJson` / `TaikoFieldMapper` |
-| `DakenCounter/` | INFINITAS のゲーム検知（打鍵カウンタ）。`DakenCounterPlayWatcher`（WebSocket 購読）/ `DakenCounterFieldMapper` |
+| `Taiko/` | 太鼓の達人のゲーム検知（Dondafolio）。`TaikoPlayWatcher` / `TaikoResultJson` / `TaikoFieldMapper` / `DondafolioDirectory` |
+| `DakenCounter/` | INFINITAS のゲーム検知（打鍵カウンタ）。`DakenCounterPlayWatcher`（データ配信）/ `DakenCounterFieldMapper`、`DakenCounterApiPlayWatcher`（ローカル API）/ `DakenCounterApiFieldMapper` |
 | `Sdvx/` | SOUND VOLTEX のゲーム検知。`SdvxHelperPlayWatcher`（WebSocket 購読）/ `SdvxHelperLogTail`（ログ監視）/ `SdvxFieldMapper` |
 | `Net/` | `WebSocketSubscription` — 打鍵カウンタ / SDVX Helper 共通の WebSocket 受信ループ（接続・受信・バックオフ再接続） |
 | `Obs/` | OBS WebSocket 接続と再接続バックオフ。配信開始/終了の検知のみ |
