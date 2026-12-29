@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## リポジトリの状態
 
-実装は一通り完了している。MVP に必要な機能（状態機械・OBS 接続・ゲーム検知・フォーマット展開・永続化・設定画面・ログ・自己アップデート）に加え、3 ゲーム目（SOUND VOLTEX）まで通っており、**3 ゲームとも実機検証済み**。4 ゲーム目の太鼓の達人（Phase 14）も実機検証済み。`dotnet build` 警告 0 / `dotnet test` 全緑。最新リリースは v1.5.0（太鼓の達人 ドンダフルフェスティバルに対応。Phase 14）。その前の v1.4.0 は INFINITAS の検知元に打鍵カウンタを選べるようにした版（Phase 13 / issue #13）。YouTube 対応（v1.3.0-alpha.1、`feature/youtube-description-sync`）は v1.4.0 以降を含まない別系統のまま。
+実装は一通り完了している。MVP に必要な機能（状態機械・OBS 接続・ゲーム検知・フォーマット展開・永続化・設定画面・ログ・自己アップデート）に加え、3 ゲーム目（SOUND VOLTEX）まで通っており、**3 ゲームとも実機検証済み**。4 ゲーム目の太鼓の達人（Phase 14）も実機検証済み。`dotnet build` 警告 0 / `dotnet test` 全緑。最新リリースは v1.6.0（打鍵カウンタのローカル API と Dondafolio のフォルダ指定に対応。Phase 15）。v1.5.0 は太鼓の達人 ドンダフルフェスティバルに対応した版（Phase 14）、v1.4.0 は INFINITAS の検知元に打鍵カウンタを選べるようにした版（Phase 13 / issue #13）。YouTube 対応（v1.3.0-alpha.1、`feature/youtube-description-sync`）は v1.4.0 以降を含まない別系統のまま。
 
 進捗と「次にやること」の正本は `docs/実装計画.md`（フェーズ別の DoD とセッション引き継ぎメモ）。**作業を始める前にその「現在のフェーズ」節を読むこと。**
 
@@ -107,7 +107,7 @@ INFINITAS のプレイ開始とプレイデータは、**Reflux が出力する�
 
 - **`play_id` が変わっただけではプレイ開始にしない。** 上流は画面判定がプレイ中に一瞬 `init` へ落ちて戻っただけでも新しい `play_id` を振る。最初の有効な判定数を待ち、直前のプレイの累積判定数から続いていれば同じプレイとして扱う
 - `MainWindowViewModel` はリザルトを末尾のエントリにマージするので、最後のプレイ以外のリザルト（保存の再試行で遅れて確定したもの）は捨てる
-- **実機では未確認。** `docs/sample/daken-counter/api-simulated.jsonl` は上流の `DeveloperApiState` を動かして作ったもの
+- 実機検証済み（v1.6.0-alpha.1）。ただし回帰テストの `docs/sample/daken-counter/api-simulated.jsonl` は実機のダンプではなく、上流の `DeveloperApiState` を動かして作ったもの
 
 #### pop'n music（popn-lively-tracker ファイル監視）
 
