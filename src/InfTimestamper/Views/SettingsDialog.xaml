@@ -358,7 +358,7 @@
                                    FontFamily="Consolas, Cascadia Mono" />
                     </Border>
 
-                    <TextBlock Text="Dondafolio のフォルダ" FontWeight="Bold" Margin="0,12,0,4" />
+                    <TextBlock Text="Donderfolio のフォルダ" FontWeight="Bold" Margin="0,12,0,4" />
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -374,13 +374,13 @@
                                Visibility="{Binding Taiko.HasWatchDirectory, Converter={StaticResource BoolToVisibility}}">
                         <Run Text="監視するフォルダ: " /><Run Text="{Binding Taiko.ResolvedWatchDirectory, Mode=OneWay}" />
                     </TextBlock>
-                    <TextBlock Text="Dondafolio の保存先フォルダ（はじめは、アプリのフォルダの中の data）を選んでください。まだ一度も監視を始めていない場合は、このままで構いません。"
+                    <TextBlock Text="Donderfolio の保存先フォルダ（はじめは、アプリのフォルダの中の data）を選んでください。まだ一度も監視を始めていない場合は、このままで構いません。"
                                Foreground="DarkOrange" TextWrapping="Wrap" Margin="0,4,0,0"
                                Visibility="{Binding Taiko.ShowDirectoryWarning, Converter={StaticResource BoolToVisibility}}" />
                     <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="0,4,0,0">
-                        <Hyperlink NavigateUri="https://github.com/Freedom645/Dondafolio"
-                                   RequestNavigate="OnRequestNavigate">Dondafolio</Hyperlink>
-                        <Run Text="のフォルダか、その保存先フォルダを指定します。遊ぶ前に Dondafolio で「開始」を押しておいてください。同じ形の state.txt / result.json を書き出すツールなら、ほかのものでも使えます。" />
+                        <Hyperlink NavigateUri="https://github.com/Freedom645/Donderfolio"
+                                   RequestNavigate="OnRequestNavigate">Donderfolio</Hyperlink>
+                        <Run Text="のフォルダか、その保存先フォルダを指定します。遊ぶ前に Donderfolio で「開始」を押しておいてください。同じ形の state.txt / result.json を書き出すツールなら、ほかのものでも使えます。" />
                     </TextBlock>
                 </StackPanel>
             </TabItem>

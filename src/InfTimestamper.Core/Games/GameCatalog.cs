@@ -181,7 +181,7 @@ public static class GameCatalog
         PlaySourceId.DakenCounterApi => "打鍵カウンタ（ローカル API）",
         PlaySourceId.PopnTracker => "popn-lively-tracker",
         PlaySourceId.SdvxHelper => "SDVX Helper",
-        PlaySourceId.Dondafolio => "Dondafolio",
+        PlaySourceId.Donderfolio => "Donderfolio",
         _ => "Reflux",
     };
 
@@ -198,5 +198,5 @@ public static class GameCatalog
         new[] { PlaySourceId.Reflux, PlaySourceId.DakenCounter, PlaySourceId.DakenCounterApi };
     private static readonly IReadOnlyList<PlaySourceId> PopnSources = new[] { PlaySourceId.PopnTracker };
     private static readonly IReadOnlyList<PlaySourceId> SdvxSources = new[] { PlaySourceId.SdvxHelper };
-    private static readonly IReadOnlyList<PlaySourceId> TaikoSources = new[] { PlaySourceId.Dondafolio };
+    private static readonly IReadOnlyList<PlaySourceId> TaikoSources = new[] { PlaySourceId.Donderfolio };
 }

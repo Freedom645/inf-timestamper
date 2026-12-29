@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## リポジトリの状態
 
-実装は一通り完了している。MVP に必要な機能（状態機械・OBS 接続・ゲーム検知・フォーマット展開・永続化・設定画面・ログ・自己アップデート）に加え、3 ゲーム目（SOUND VOLTEX）まで通っており、**3 ゲームとも実機検証済み**。4 ゲーム目の太鼓の達人（Phase 14）も実機検証済み。`dotnet build` 警告 0 / `dotnet test` 全緑。最新リリースは v1.6.0（打鍵カウンタのローカル API と Dondafolio のフォルダ指定に対応。Phase 15）。v1.5.0 は太鼓の達人 ドンダフルフェスティバルに対応した版（Phase 14）、v1.4.0 は INFINITAS の検知元に打鍵カウンタを選べるようにした版（Phase 13 / issue #13）。YouTube 対応（v1.3.0-alpha.1、`feature/youtube-description-sync`）は v1.4.0 以降を含まない別系統のまま。
+実装は一通り完了している。MVP に必要な機能（状態機械・OBS 接続・ゲーム検知・フォーマット展開・永続化・設定画面・ログ・自己アップデート）に加え、3 ゲーム目（SOUND VOLTEX）まで通っており、**3 ゲームとも実機検証済み**。4 ゲーム目の太鼓の達人（Phase 14）も実機検証済み。`dotnet build` 警告 0 / `dotnet test` 全緑。最新リリースは v1.6.0（打鍵カウンタのローカル API と Donderfolio のフォルダ指定に対応。Phase 15）。v1.5.0 は太鼓の達人 ドンダフルフェスティバルに対応した版（Phase 14）、v1.4.0 は INFINITAS の検知元に打鍵カウンタを選べるようにした版（Phase 13 / issue #13）。YouTube 対応（v1.3.0-alpha.1、`feature/youtube-description-sync`）は v1.4.0 以降を含まない別系統のまま。
 
 進捗と「次にやること」の正本は `docs/実装計画.md`（フェーズ別の DoD とセッション引き継ぎメモ）。**作業を始める前にその「現在のフェーズ」節を読むこと。**
 
@@ -27,7 +27,7 @@ dotnet publish src/InfTimestamper/InfTimestamper.csproj -c Release -r win-x64 --
 
 ゲーム抽象化は Phase 9 で `Core/Games/` に抽出済み。**ゲームを増やすときに触るのは 4 箇所**：`Models/GameId`（enum + シリアライズ表記）／`Games/GameCatalog`（表示名・識別子リスト・プレビューデータ・検知元の一覧）／新しい `Games/PlaySourceId` の値と `IPlayWatcher` 実装（+ 対応する FieldMapper）／設定ダイアログのタブと `AppSettings` のゲーム別セクション。
 
-**ゲームとプレイ検知の取得元（`PlaySourceId`：`Reflux` / `DakenCounter` / `DakenCounterApi` / `PopnTracker` / `SdvxHelper` / `Dondafolio`）は別物**（issue #13）。INFINITAS だけ Reflux / 打鍵カウンタのデータ配信 / 打鍵カウンタのローカル API を設定で選べる（既定 Reflux）。`AppSettings.PlaySourceFor(GameId)` が取得元を、`AppSettings.WatchTargetFor(GameId)` が監視対象を決め、`RecordingCoordinator` は `IReadOnlyDictionary<PlaySourceId, IPlayWatcher>` から `Options.PlaySource` でウォッチャーを選ぶ。ウォッチャー名（ログ・設定画面）は `GameCatalog.WatcherToolName(PlaySourceId)`。
+**ゲームとプレイ検知の取得元（`PlaySourceId`：`Reflux` / `DakenCounter` / `DakenCounterApi` / `PopnTracker` / `SdvxHelper` / `Donderfolio`）は別物**（issue #13）。INFINITAS だけ Reflux / 打鍵カウンタのデータ配信 / 打鍵カウンタのローカル API を設定で選べる（既定 Reflux）。`AppSettings.PlaySourceFor(GameId)` が取得元を、`AppSettings.WatchTargetFor(GameId)` が監視対象を決め、`RecordingCoordinator` は `IReadOnlyDictionary<PlaySourceId, IPlayWatcher>` から `Options.PlaySource` でウォッチャーを選ぶ。ウォッチャー名（ログ・設定画面）は `GameCatalog.WatcherToolName(PlaySourceId)`。
 
 `IPlayWatcher.Start(WatchTarget target)` の `WatchTarget` は `Directory` / `Endpoint` を持つレコード。ファイル監視系は `Directory`（出力ディレクトリ）だけ、打鍵カウンタは `Endpoint`（`ws://host:port`）だけ、SDVX は `Endpoint` + 任意で `Directory`（SDVX Helper のフォルダ。ログ監視用）。WebSocket の接続・受信・バックオフ再接続は `Net/WebSocketSubscription` で打鍵カウンタと SDVX が共有している（同じ作者・同じ配信サーバ実装のため）。
 
@@ -122,13 +122,13 @@ INFINITAS のプレイ開始とプレイデータは、**Reflux が出力する�
 
 マッピングは `PopnFieldMapper` に集約。**`record` セクションと `previous_best` / `new_record` / `previous_medal` / `new_medal` は自己ベスト側の値でこのプレイの成績ではないため、意図的に取り込んでいない**（`rank` / `medal` / `score` がこのプレイの値）。譜面が特定できなかったプレイ（`music` が `null`）は曲情報だけを欠損扱いにし、成績側は実測値として記録する。
 
-#### 太鼓の達人（Dondafolio ファイル監視）
+#### 太鼓の達人（Donderfolio ファイル監視）
 
-`TaikoPlayWatcher` が `state.txt` と `result.json` の両方を監視する（`Core/Taiko/`）。入力は [Dondafolio](https://github.com/Freedom645/Dondafolio) が出力するファイル（仕様は同リポジトリの `docs/file-output.md`。サンプル `docs/sample/taiko-tracker/` は現行と `uid` などの欄が違う版のもの）。選んだフォルダがアプリのフォルダなら中の `data` を監視する（`DondafolioDirectory`。監視の開始時に解決し、設定には選んだフォルダを残す。issue #15）。`state.txt` の 4 語は pop'n と同じで、構造も `PopnPlayWatcher` と同じ（`プレイ中` 突入で `PlayStarted` + リザルト待ち、`result.json` 自身の書き換えで `PlayResultDetected`、`time` がプレイ開始 − 1 秒より前なら棄却、待ちでないときの変化は無視）。
+`TaikoPlayWatcher` が `state.txt` と `result.json` の両方を監視する（`Core/Taiko/`）。入力は [Donderfolio](https://github.com/Freedom645/Donderfolio) が出力するファイル（仕様は同リポジトリの `docs/file-output.md`。サンプル `docs/sample/taiko-tracker/` は現行と `uid` などの欄が違う版のもの）。選んだフォルダがアプリのフォルダなら中の `data` を監視する（`DonderfolioDirectory`。監視の開始時に解決し、設定には選んだフォルダを残す。issue #15）。`state.txt` の 4 語は pop'n と同じで、構造も `PopnPlayWatcher` と同じ（`プレイ中` 突入で `PlayStarted` + リザルト待ち、`result.json` 自身の書き換えで `PlayResultDetected`、`time` がプレイ開始 − 1 秒より前なら棄却、待ちでないときの変化は無視）。
 
-**pop'n と順序が逆になる一点**：Dondafolio はプレイの終わりを演奏の終わり際に検知するので、**`result.json` は `state.txt` が `プレイ終了` になる約 5 秒前（まだ `プレイ中` の間）に書かれる**。そのため `プレイ中` 離脱ではリザルト待ちを解除しない（リザルトはその前にも後にも来うる）。次の `プレイ中` 突入で待ちを置き換える。
+**pop'n と順序が逆になる一点**：Donderfolio はプレイの終わりを演奏の終わり際に検知するので、**`result.json` は `state.txt` が `プレイ終了` になる約 5 秒前（まだ `プレイ中` の間）に書かれる**。そのため `プレイ中` 離脱ではリザルト待ちを解除しない（リザルトはその前にも後にも来うる）。次の `プレイ中` 突入で待ちを置き換える。
 
-マッピングは `TaikoFieldMapper` に集約。成績は `play`（このプレイ）からだけ取る。**`play` は Dondafolio が成績を取得できなかったとき `null` になり、そのときトップレベルの `score` は自己ベストの値で埋められることがある**ので、トップレベルの `score` / `crown` と `best_before` / `best_after` / `new_best` 等の自己ベスト側は取り込まない。`play` が `null` なら曲情報（`$title` / `$level`（★）/ `$diff_*`）だけを記録する。
+マッピングは `TaikoFieldMapper` に集約。成績は `play`（このプレイ）からだけ取る。**`play` は Donderfolio が成績を取得できなかったとき `null` になり、そのときトップレベルの `score` は自己ベストの値で埋められることがある**ので、トップレベルの `score` / `crown` と `best_before` / `best_after` / `new_best` 等の自己ベスト側は取り込まない。`play` が `null` なら曲情報（`$title` / `$level`（★）/ `$diff_*`）だけを記録する。
 
 #### SOUND VOLTEX（SDVX Helper の WebSocket 購読）
 
@@ -217,7 +217,7 @@ inf-timestamper/
 | `Games/` | ゲーム抽象化。`FieldKeys`（識別子キーの正本）/ `FieldLabels`（識別子の論理名）/ `GameCatalog`（ゲーム別メタデータ）/ `PlaySourceId`（検知元）/ `IPlayWatcher` / `WatchTarget` / `PlayEvents` |
 | `Reflux/` | INFINITAS のゲーム検知。`RefluxPlayWatcher` / `RefluxLatestJson` / `RefluxFieldMapper` |
 | `Popn/` | pop'n music のゲーム検知。`PopnPlayWatcher` / `PopnResultJson` / `PopnFieldMapper` |
-| `Taiko/` | 太鼓の達人のゲーム検知（Dondafolio）。`TaikoPlayWatcher` / `TaikoResultJson` / `TaikoFieldMapper` / `DondafolioDirectory` |
+| `Taiko/` | 太鼓の達人のゲーム検知（Donderfolio）。`TaikoPlayWatcher` / `TaikoResultJson` / `TaikoFieldMapper` / `DonderfolioDirectory` |
 | `DakenCounter/` | INFINITAS のゲーム検知（打鍵カウンタ）。`DakenCounterPlayWatcher`（データ配信）/ `DakenCounterFieldMapper`、`DakenCounterApiPlayWatcher`（ローカル API）/ `DakenCounterApiFieldMapper` |
 | `Sdvx/` | SOUND VOLTEX のゲーム検知。`SdvxHelperPlayWatcher`（WebSocket 購読）/ `SdvxHelperLogTail`（ログ監視）/ `SdvxFieldMapper` |
 | `Net/` | `WebSocketSubscription` — 打鍵カウンタ / SDVX Helper 共通の WebSocket 受信ループ（接続・受信・バックオフ再接続） |

@@ -2,16 +2,16 @@ namespace InfTimestamper.Core.Taiko;
 
 /// <summary>
 /// 設定で選んだフォルダから、実際に監視するフォルダを決める（issue #15）。
-/// Dondafolio はアプリのフォルダの中の <c>data</c> に書き出すが、アプリのフォルダのほうを選んでも動くようにする。
+/// Donderfolio はアプリのフォルダの中の <c>data</c> に書き出すが、アプリのフォルダのほうを選んでも動くようにする。
 /// </summary>
 /// <param name="Path">監視するフォルダ。未指定なら空文字列。</param>
-/// <param name="IsRecognized">出力ファイルか Dondafolio 本体を確認できたか。未指定なら false。</param>
-public sealed record DondafolioDirectory(string Path, bool IsRecognized)
+/// <param name="IsRecognized">出力ファイルか Donderfolio 本体を確認できたか。未指定なら false。</param>
+public sealed record DonderfolioDirectory(string Path, bool IsRecognized)
 {
     public const string DataDirectoryName = "data";
-    public const string ExecutableName = "Dondafolio.exe";
+    public const string ExecutableName = "Donderfolio.exe";
 
-    public static DondafolioDirectory Resolve(string? selected)
+    public static DonderfolioDirectory Resolve(string? selected)
     {
         if (string.IsNullOrWhiteSpace(selected)) return new(string.Empty, false);
 

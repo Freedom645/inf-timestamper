@@ -168,6 +168,6 @@ public class GameCatalogTests
             GameCatalog.PlaySources(GameId.Infinitas));
         Assert.Equal(new[] { PlaySourceId.PopnTracker }, GameCatalog.PlaySources(GameId.Popn));
         Assert.Equal(new[] { PlaySourceId.SdvxHelper }, GameCatalog.PlaySources(GameId.Sdvx));
-        Assert.Equal(new[] { PlaySourceId.Dondafolio }, GameCatalog.PlaySources(GameId.Taiko));
+        Assert.Equal(new[] { PlaySourceId.Donderfolio }, GameCatalog.PlaySources(GameId.Taiko));
     }
 }

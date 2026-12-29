@@ -25,7 +25,7 @@ public class TaikoSettingsTests
         Assert.Equal("$timestamp $title [$diff_s] $crown", loaded.Taiko.TimestampFormat);
         Assert.Equal(@"C:\taiko-tracker\out", loaded.Taiko.TrackerDirectory);
         Assert.Equal(GameId.Taiko, loaded.ResolveSelectedGame());
-        Assert.Equal(PlaySourceId.Dondafolio, loaded.PlaySourceFor(GameId.Taiko));
+        Assert.Equal(PlaySourceId.Donderfolio, loaded.PlaySourceFor(GameId.Taiko));
         Assert.Equal(@"C:\taiko-tracker\out", loaded.WatchTargetFor(GameId.Taiko).Directory);
     }
 

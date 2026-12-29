@@ -4,7 +4,7 @@ using InfTimestamper.Core.Games;
 namespace InfTimestamper.Core.Taiko;
 
 /// <summary>
-/// Dondafolio の <c>result.json</c>（<see cref="TaikoResultJson"/>）を、
+/// Donderfolio の <c>result.json</c>（<see cref="TaikoResultJson"/>）を、
 /// 太鼓の達人の識別子（<see cref="GameCatalog.Identifiers"/>）のマップへ変換する。
 ///
 /// マッピング調整はこのクラスだけで完結させる（<c>PopnFieldMapper</c> と同じ方針）。
@@ -15,7 +15,7 @@ public static class TaikoFieldMapper
     /// <summary>★の上限。</summary>
     public const int MaxStar = 10;
 
-    // 難易度（Dondafolio の course）→ (略式表記, 正式名)。
+    // 難易度（Donderfolio の course）→ (略式表記, 正式名)。
     // 略式は他ゲームと同じく英字。
     private static readonly IReadOnlyDictionary<int, (string Short, string Long)> CourseMap =
         new Dictionary<int, (string, string)>
@@ -28,7 +28,7 @@ public static class TaikoFieldMapper
         };
 
     // このプレイの王冠。1（銅）は実際に出るかは未確認。
-    // Dondafolio の表記（crown_name）に合わせて持っておく。-1（未プレイ）はこのプレイの値としては出ない。
+    // Donderfolio の表記（crown_name）に合わせて持っておく。-1（未プレイ）はこのプレイの値としては出ない。
     private static readonly IReadOnlyDictionary<int, string> CrownMap =
         new Dictionary<int, string>
         {
