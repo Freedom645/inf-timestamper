@@ -4,7 +4,7 @@ using InfTimestamper.Core.Tests.TestHelpers;
 namespace InfTimestamper.Core.Tests.Taiko;
 
 /// <summary>選んだフォルダから監視するフォルダを決める規則（issue #15）。</summary>
-public sealed class DondafolioDirectoryTests : IDisposable
+public sealed class DonderfolioDirectoryTests : IDisposable
 {
     private readonly TempDirectory _dir = new();
     private string Data => Path.Combine(_dir.Path, "data");
@@ -23,7 +23,7 @@ public sealed class DondafolioDirectoryTests : IDisposable
     public void DataDirectorySelected_IsUsedAsIs(string file)
     {
         Touch(Data, file);
-        Assert.Equal(new DondafolioDirectory(Data, true), DondafolioDirectory.Resolve(Data));
+        Assert.Equal(new DonderfolioDirectory(Data, true), DonderfolioDirectory.Resolve(Data));
     }
 
     [Theory]
@@ -32,24 +32,24 @@ public sealed class DondafolioDirectoryTests : IDisposable
     public void ApplicationDirectorySelected_UsesData(string file)
     {
         Touch(Data, file);
-        Assert.Equal(new DondafolioDirectory(Data, true), DondafolioDirectory.Resolve(_dir.Path));
+        Assert.Equal(new DonderfolioDirectory(Data, true), DonderfolioDirectory.Resolve(_dir.Path));
     }
 
     [Fact]
     public void ApplicationDirectoryBeforeFirstRun_UsesDataWhenExecutableExists()
     {
         Directory.CreateDirectory(Data);
-        Assert.Equal(new DondafolioDirectory(_dir.Path, false), DondafolioDirectory.Resolve(_dir.Path));
+        Assert.Equal(new DonderfolioDirectory(_dir.Path, false), DonderfolioDirectory.Resolve(_dir.Path));
 
-        Touch(_dir.Path, "Dondafolio.exe");
-        Assert.Equal(new DondafolioDirectory(Data, true), DondafolioDirectory.Resolve(_dir.Path));
+        Touch(_dir.Path, "Donderfolio.exe");
+        Assert.Equal(new DonderfolioDirectory(Data, true), DonderfolioDirectory.Resolve(_dir.Path));
     }
 
     [Fact]
     public void ExecutableWithoutDataDirectory_KeepsSelected()
     {
-        Touch(_dir.Path, "Dondafolio.exe");
-        Assert.Equal(new DondafolioDirectory(_dir.Path, false), DondafolioDirectory.Resolve(_dir.Path));
+        Touch(_dir.Path, "Donderfolio.exe");
+        Assert.Equal(new DonderfolioDirectory(_dir.Path, false), DonderfolioDirectory.Resolve(_dir.Path));
     }
 
     [Fact]
@@ -57,18 +57,18 @@ public sealed class DondafolioDirectoryTests : IDisposable
     {
         Touch(_dir.Path, "state.txt");
         Touch(Data, "state.txt");
-        Assert.Equal(new DondafolioDirectory(_dir.Path, true), DondafolioDirectory.Resolve(_dir.Path));
+        Assert.Equal(new DonderfolioDirectory(_dir.Path, true), DonderfolioDirectory.Resolve(_dir.Path));
     }
 
     [Fact]
     public void DirectoryWithoutFiles_KeepsSelectedAsUnrecognized()
-        => Assert.Equal(new DondafolioDirectory(_dir.Path, false), DondafolioDirectory.Resolve($" {_dir.Path} "));
+        => Assert.Equal(new DonderfolioDirectory(_dir.Path, false), DonderfolioDirectory.Resolve($" {_dir.Path} "));
 
     [Theory]
     [InlineData(null)]
     [InlineData(" ")]
     public void Unspecified_IsEmpty(string? selected)
-        => Assert.Equal(new DondafolioDirectory(string.Empty, false), DondafolioDirectory.Resolve(selected));
+        => Assert.Equal(new DonderfolioDirectory(string.Empty, false), DonderfolioDirectory.Resolve(selected));
 
     [Fact]
     public async Task Watcher_StartedWithApplicationDirectory_DetectsPlayInData()

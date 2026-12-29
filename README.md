@@ -30,7 +30,7 @@
 | コナステ版 beatmania IIDX INFINITAS | [Reflux](https://github.com/olji/Reflux) または [打鍵カウンタ](https://github.com/dj-kata/inf_daken_counter_obsw)（設定で選択。打鍵カウンタは取得方法を 2 つから選べます） |
 | pop'n music | 別途トラッカーが必要（下記） |
 | SOUND VOLTEX | [SDVX Helper](https://github.com/dj-kata/sdvx_helper) v2 系 |
-| 太鼓の達人 ドンダフルフェスティバル（Steam 版） | [Dondafolio](https://github.com/Freedom645/Dondafolio) |
+| 太鼓の達人 ドンダフルフェスティバル（Steam 版） | [Donderfolio](https://github.com/Freedom645/Donderfolio) |
 
 **1 配信 = 1 ゲーム**です。記録対象はメインウィンドウのゲーム選択で切り替えます（記録開始前のみ変更可能）。
 
@@ -82,13 +82,13 @@ SDVX だけはファイル監視ではなく、**SDVX Helper のデータ配信 
 
 ### 太鼓の達人について
 
-太鼓の達人のプレイ検知には [Dondafolio](https://github.com/Freedom645/Dondafolio) を使います。**本アプリには含まれない**ので、別途ダウンロードしてください。
+太鼓の達人のプレイ検知には [Donderfolio](https://github.com/Freedom645/Donderfolio) を使います。**本アプリには含まれない**ので、別途ダウンロードしてください。
 
-- 太鼓の達人タブに、Dondafolio のフォルダ（`Dondafolio.exe` がある場所）を指定してください。中の `data` フォルダを自動で監視します。Dondafolio の設定で保存先フォルダを変えている場合は、その保存先フォルダを指定してください
+- 太鼓の達人タブに、Donderfolio のフォルダ（`Donderfolio.exe` がある場所）を指定してください。中の `data` フォルダを自動で監視します。Donderfolio の設定で保存先フォルダを変えている場合は、その保存先フォルダを指定してください
 - 実際に監視するフォルダは、設定画面の「監視するフォルダ」で確認できます
-- 遊ぶ前に、Dondafolio で「開始」を押しておいてください
+- 遊ぶ前に、Donderfolio で「開始」を押しておいてください
 
-本アプリが読むのは次のファイルです。同じ形のファイルを書き出すツールなら、Dondafolio 以外でも使えます。その場合は、ファイルが書き出されるフォルダを指定してください。
+本アプリが読むのは次のファイルです。同じ形のファイルを書き出すツールなら、Donderfolio 以外でも使えます。その場合は、ファイルが書き出されるフォルダを指定してください。
 
 | ファイル | 内容 |
 | --- | --- |
@@ -97,7 +97,7 @@ SDVX だけはファイル監視ではなく、**SDVX Helper のデータ配信 
 | `playing.json`（任意） | 演奏を始めた譜面。`result.json` と同じ形で `play` が無いもの。`state.txt` が `プレイ中` になる前に書かれる |
 
 - `state.txt` が `プレイ中` に変わった時刻をプレイ開始として記録し、`result.json` が書き換わった時点で成績を紐づけます。`result.json` は `プレイ終了` になる前に書かれても構いません（演奏の終わり際に書かれる想定）
-- `playing.json` があれば、プレイ開始の時点で曲名を記録します（難易度・★は、ファイルに入っていればあわせて記録します。Dondafolio では `result.json` から取ります）。途中でやめたプレイ（「曲を最初から」「選曲にもどる」）は `result.json` が書かれないため、曲名はここからしか取れません。無ければ従来どおり `result.json` が来るまで空です
+- `playing.json` があれば、プレイ開始の時点で曲名を記録します（難易度・★は、ファイルに入っていればあわせて記録します。Donderfolio では `result.json` から取ります）。途中でやめたプレイ（「曲を最初から」「選曲にもどる」）は `result.json` が書かれないため、曲名はここからしか取れません。無ければ従来どおり `result.json` が来るまで空です
 - このプレイの成績が無い場合（`play` が `null`）は、曲名・難易度・★だけを記録し、スコア・王冠・不可数は空になります
 - 自己ベスト（`best_before` / `best_after` など）は取り込みません。記録されるのはそのプレイの成績です
 
@@ -140,7 +140,7 @@ OBS に繋がらない場合や、外部ツールを使わない場合でも、�
 
 ```mermaid
 flowchart TD
-    TRK["プレイ検知ツール<br/>起動する（Reflux / 打鍵カウンタ / pop'n トラッカー / SDVX Helper / Dondafolio）"]
+    TRK["プレイ検知ツール<br/>起動する（Reflux / 打鍵カウンタ / pop'n トラッカー / SDVX Helper / Donderfolio）"]
     APP1["INF-TIMESTAMPER<br/>起動して記録するゲームを選択"]
     APP2["INF-TIMESTAMPER<br/>「開始」をクリック"]
     OBS1["OBS Studio<br/>配信を開始"]
@@ -178,7 +178,7 @@ OBS を使わない場合は、「開始」のあとに続けて「強制開始�
 - INFINITAS: Reflux が `playstate.txt` / `title.txt` / `level.txt` / `latest.json` を出力するフォルダ。打鍵カウンタを使う場合は、打鍵カウンタを動かしている PC の IP アドレスと WebSocket のポート（既定 8767）。ローカル API を使う場合は「APIポート」（既定 8769）
 - pop'n music: トラッカーが `state.txt` / `result.json` を出力するフォルダ
 - SOUND VOLTEX: SDVX Helper の「WebSocketデータ配信ポート」（既定 8767）と、SDVX Helper のフォルダ
-- 太鼓の達人: Dondafolio のフォルダ（保存先を変えている場合は、その保存先フォルダ）
+- 太鼓の達人: Donderfolio のフォルダ（保存先を変えている場合は、その保存先フォルダ）
 
 ### 2. 設定
 
@@ -188,7 +188,7 @@ OBS を使わない場合は、「開始」のあとに続けて「強制開始�
 - **INFINITAS タブ**: プレイの検知元（Reflux / 打鍵カウンタ / 打鍵カウンタ（ローカルAPI））を選び、Reflux の出力フォルダか打鍵カウンタの接続先を指定して、タイムスタンプの書式を決めます
 - **pop'n music タブ**: トラッカーの出力フォルダを指定し、タイムスタンプの書式を決めます
 - **SOUND VOLTEX タブ**: SDVX Helper の接続先（ホスト・ポート）とフォルダを指定し、タイムスタンプの書式を決めます
-- **太鼓の達人タブ**: Dondafolio のフォルダを指定し、タイムスタンプの書式を決めます（既定は `$timestamp $title [$diff_l ★$level] ($score, $crown)`）
+- **太鼓の達人タブ**: Donderfolio のフォルダを指定し、タイムスタンプの書式を決めます（既定は `$timestamp $title [$diff_l ★$level] ($score, $crown)`）
 
 ### 3. 記録
 

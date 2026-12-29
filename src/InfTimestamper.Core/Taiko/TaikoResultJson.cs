@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace InfTimestamper.Core.Taiko;
 
 /// <summary>
-/// Dondafolio が出力する <c>result.json</c> のうち、本アプリが利用するフィールドの DTO。
+/// Donderfolio が出力する <c>result.json</c> のうち、本アプリが利用するフィールドの DTO。
 /// 実出力サンプルは <c>docs/sample/taiko-tracker/</c>。
 ///
 /// 注意: <c>best_before</c> / <c>best_after</c> / <c>new_best</c> / <c>new_crown</c> /
@@ -27,7 +27,7 @@ public sealed class TaikoResultJson
     public int? Course { get; set; }
 
     /// <summary>
-    /// このプレイの成績。Dondafolio が成績を取得できなかったときは null
+    /// このプレイの成績。Donderfolio が成績を取得できなかったときは null
     /// （曲・難易度は分かるが、スコア・判定・王冠は分からない）。
     /// </summary>
     [JsonPropertyName("play")]

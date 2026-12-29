@@ -77,7 +77,7 @@ public class InfinitasPlaySourceSettingsTests
     [Theory]
     [InlineData(GameId.Popn, PlaySourceId.PopnTracker)]
     [InlineData(GameId.Sdvx, PlaySourceId.SdvxHelper)]
-    [InlineData(GameId.Taiko, PlaySourceId.Dondafolio)]
+    [InlineData(GameId.Taiko, PlaySourceId.Donderfolio)]
     public void OtherGames_AreNotAffectedByInfinitasSelection(GameId game, PlaySourceId expected)
     {
         var settings = AppSettings.CreateDefault();

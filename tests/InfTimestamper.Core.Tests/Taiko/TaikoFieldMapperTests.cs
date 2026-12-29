@@ -101,7 +101,7 @@ public class TaikoFieldMapperTests
     [Fact]
     public void Map_PlayNull_KeepsSongInfoButOmitsPlayResult()
     {
-        // Dondafolio が成績を取得できなかったプレイは play が null。
+        // Donderfolio が成績を取得できなかったプレイは play が null。
         // トップレベルの score は自己ベスト側の値で埋められることがあるので使わない。
         var json = JsonSerializer.Deserialize<TaikoResultJson>("""
             {
@@ -196,9 +196,9 @@ public class TaikoFieldMapperTests
         Assert.False(TaikoFieldMapper.TryParseTime(raw, out _));
     }
 
-    /// <summary>Dondafolio の docs/file-output.md にある result.json の例（uid は常に null）。</summary>
+    /// <summary>Donderfolio の docs/file-output.md にある result.json の例（uid は常に null）。</summary>
     [Fact]
-    public void Map_DondafolioDocumentedExample()
+    public void Map_DonderfolioDocumentedExample()
     {
         var json = JsonSerializer.Deserialize<TaikoResultJson>("""
             {
@@ -223,7 +223,7 @@ public class TaikoFieldMapperTests
     }
 
     /// <summary>
-    /// 実機の出力サンプル（現行の Dondafolio とは uid などの欄が違う版。docs/sample/taiko-tracker/result.json）をそのまま通し、
+    /// 実機の出力サンプル（現行の Donderfolio とは uid などの欄が違う版。docs/sample/taiko-tracker/result.json）をそのまま通し、
     /// 全識別子が期待どおり展開されることを確認する。
     /// </summary>
     [Fact]

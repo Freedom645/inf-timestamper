@@ -5,7 +5,7 @@ namespace InfTimestamper.Core.Tests.TestHelpers;
 
 /// <summary>
 /// <see cref="TaikoPlayWatcher"/> を FileSystemWatcher のタイミングに依存せず駆動するテストハーネス。
-/// 一時ディレクトリに Dondafolio のファイルを書き、<c>ProcessState()</c> /
+/// 一時ディレクトリに Donderfolio のファイルを書き、<c>ProcessState()</c> /
 /// <c>ProcessResult()</c> を直接呼んで遷移を起こす。
 /// </summary>
 public sealed class TaikoTestHarness : IDisposable

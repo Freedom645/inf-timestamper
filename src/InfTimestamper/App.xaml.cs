@@ -118,7 +118,7 @@ public partial class App : Application
                 services.AddSingleton<IUiDispatcher, WpfDispatcher>();
 
                 // ゲームのプレイ検知は外部ツールの出力を読んで行う（OBS は配信開始/終了検知に限定）。
-                // Reflux / popn-lively-tracker / Dondafolio はファイル監視、打鍵カウンタ / SDVX Helper は WebSocket 購読。
+                // Reflux / popn-lively-tracker / Donderfolio はファイル監視、打鍵カウンタ / SDVX Helper は WebSocket 購読。
                 // INFINITAS は Reflux / 打鍵カウンタのデータ配信 / 打鍵カウンタのローカル API のどれを使うかを設定で選ぶ
                 services.AddSingleton<RefluxPlayWatcher>(sp => new RefluxPlayWatcher(
                     sp.GetRequiredService<ILogger<RefluxPlayWatcher>>()));
@@ -140,7 +140,7 @@ public partial class App : Application
                         [PlaySourceId.DakenCounterApi] = sp.GetRequiredService<DakenCounterApiPlayWatcher>(),
                         [PlaySourceId.PopnTracker] = sp.GetRequiredService<PopnPlayWatcher>(),
                         [PlaySourceId.SdvxHelper] = sp.GetRequiredService<SdvxHelperPlayWatcher>(),
-                        [PlaySourceId.Dondafolio] = sp.GetRequiredService<TaikoPlayWatcher>(),
+                        [PlaySourceId.Donderfolio] = sp.GetRequiredService<TaikoPlayWatcher>(),
                     });
                 services.AddSingleton<RecordingCoordinator>(sp => new RecordingCoordinator(
                     sp.GetRequiredService<AppStateMachine>(),

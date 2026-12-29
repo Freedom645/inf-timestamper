@@ -121,19 +121,19 @@ public sealed class AppSettings
     {
         GameId.Popn => PlaySourceId.PopnTracker,
         GameId.Sdvx => PlaySourceId.SdvxHelper,
-        GameId.Taiko => PlaySourceId.Dondafolio,
+        GameId.Taiko => PlaySourceId.Donderfolio,
         _ => PlaySourceIdExtensions.ParseInfinitasSource(Infinitas?.PlaySource),
     };
 
     /// <summary>
-    /// ゲーム検知の監視対象。Reflux / popn-lively-tracker / Dondafolio は出力ディレクトリ、
+    /// ゲーム検知の監視対象。Reflux / popn-lively-tracker / Donderfolio は出力ディレクトリ、
     /// 打鍵カウンタは WebSocket の接続先、SDVX Helper はデータ配信 WebSocket の接続先 +
     /// 任意で SDVX Helper のフォルダ。未設定なら <see cref="WatchTarget.Empty"/>（検知しない）。
     /// </summary>
     public WatchTarget WatchTargetFor(GameId game) => PlaySourceFor(game) switch
     {
         PlaySourceId.PopnTracker => WatchTarget.ForDirectory(Popn?.TrackerDirectory),
-        PlaySourceId.Dondafolio => WatchTarget.ForDirectory(Taiko?.TrackerDirectory),
+        PlaySourceId.Donderfolio => WatchTarget.ForDirectory(Taiko?.TrackerDirectory),
         PlaySourceId.SdvxHelper => Sdvx is null
             ? WatchTarget.Empty
             : WatchTarget.ForEndpoint(SdvxHelperEndpoint(Sdvx.HelperHost, Sdvx.HelperPort), Sdvx.HelperDirectory),
@@ -295,8 +295,8 @@ public sealed class TaikoSettings
     public string TimestampFormat { get; set; } = AppSettings.DefaultTaikoTimestampFormat;
 
     /// <summary>
-    /// 設定で選んだ Dondafolio のフォルダ。選んだものをそのまま持ち、実際に監視するフォルダは
-    /// <c>DondafolioDirectory.Resolve</c> で監視の開始時に決める。
+    /// 設定で選んだ Donderfolio のフォルダ。選んだものをそのまま持ち、実際に監視するフォルダは
+    /// <c>DonderfolioDirectory.Resolve</c> で監視の開始時に決める。
     /// </summary>
     [JsonPropertyOrder(1)]
     public string TrackerDirectory { get; set; } = string.Empty;
