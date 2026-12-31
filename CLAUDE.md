@@ -188,14 +188,17 @@ Velopack 未インストール環境（開発実行・ZIP 解凍配置）では 
 
 ```
 inf-timestamper/
-├── README.md                       利用者向けの説明（ロゴ・状態遷移図つき）
+├── README.md                       利用者向けの説明（概要・導入・最短の手順。詳細は docs/guide へ）
 ├── LICENSE                         MIT
-├── images/                         README 用のロゴ画像
+├── images/                         README と docs のロゴ・画面画像
 ├── InfTimestamper.sln              3 プロジェクト
 ├── docs/
 │   ├── 要件.md                     仕様の正本
 │   ├── 実装計画.md                 フェーズ別の進捗・DoD・引き継ぎメモ
 │   ├── release.md                  publish → vpk pack → GitHub Releases のリリース手順
+│   ├── guide/                      利用者向けの詳細（ゲーム別の設定・使い方・識別子一覧）
+│   ├── tracker-files.md            トラッカーの出力ファイル仕様（pop'n / 太鼓）
+│   ├── development.md              開発者向けの入口（ビルド・検知の仕組み・経緯）
 │   └── sample/                     外部ツールの実出力サンプル（reflux / popn-tracker / sdvx_helper / daken-counter / taiko-tracker）
 ├── tools/
 │   └── daken-counter-probe.ps1     打鍵カウンタの配信を受信時刻つきでダンプするプローブ（実機調査用）
